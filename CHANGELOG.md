@@ -21,7 +21,7 @@ Edition Patch 1.0.10.
 - Added `CHANGELOG.md` to keep a running audit trail of changes from the
   original fork.
 - Added the `seanaero` console command as a small in-game load verification
-  command. The current build marker is `v010 "Wake me, when you need me."`.
+  command. The current build marker is `v011 "Wake me, when you need me."`.
 - Added an Optic audio smoke test to `seanaero`; it plays
   `audio/untouchable.mp3` from the installed `halo3`, `halo4`, or `haloreach`
   Optic packs when available.

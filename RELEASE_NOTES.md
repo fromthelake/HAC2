@@ -25,7 +25,7 @@ hac_verify
 seanaero
 ```
 
-Expected output includes the HAC2 version/config/git information and `v010 "Wake me, when you need me."`.
+Expected output includes the HAC2 version/config/git information and `v011 "Wake me, when you need me."`.
 
 ## Included
 

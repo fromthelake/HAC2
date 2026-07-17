@@ -304,7 +304,7 @@ void ConsoleRead(char* input) {
 		printHacVerification(args.argc > 1 && args[1] == "audio");
 #ifdef HAC_ENABLE_TEST_COMMANDS
 	} else if(args[0].compare("seanaero") == 0) {
-		hkDrawText("v010 \"Wake me, when you need me.\"", C_TEXT_GREEN);
+		hkDrawText("v011 \"Wake me, when you need me.\"", C_TEXT_GREEN);
 		playSeanaeroAudio();
 #endif
 	} else if(args[0].compare("devcam") == 0) {

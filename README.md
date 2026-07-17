@@ -136,7 +136,7 @@ Expected output includes:
 ```text
 HAC2 verify: version 2.0.0, config Release, git <sha>
 HAC2 verify: target Halo CE 1.0.10 Win32, Optic audio miniaudio
-v010 "Wake me, when you need me."
+v011 "Wake me, when you need me."
 ```
 
 This command also plays `audio/untouchable.mp3` from the installed Optic medal

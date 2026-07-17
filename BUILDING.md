@@ -174,7 +174,7 @@ seanaero
 If HAC2 is loaded and the console hook is active, it should print:
 
 ```text
-v010 "Wake me, when you need me."
+v011 "Wake me, when you need me."
 ```
 
 The command should also play `audio/untouchable.mp3` from the installed Optic
