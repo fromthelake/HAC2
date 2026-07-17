@@ -4,8 +4,8 @@ Halo Custom Edition client enhancement fork, modernized for a Visual Studio Code
 and CMake workflow in 2026.
 
 If you only want to install HAC2 and do not want to build it yourself, use the
-GitHub Releases page. Download the latest Release ZIP and follow the install
-guide in that release.
+[GitHub Releases page](https://github.com/fromthelake/HAC2/releases). Download
+the latest Release ZIP and follow the install guide in that release.
 
 This fork is currently focused on building and testing HAC2 for:
 

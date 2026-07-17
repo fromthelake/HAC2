@@ -15,6 +15,7 @@ set(required_files
 	"controls/loader.dll"
 	"README.md"
 	"BUILDING.md"
+	"RELEASE_NOTES.md"
 	"CHANGELOG.md"
 	"THIRD_PARTY.md"
 	"LICENSE"

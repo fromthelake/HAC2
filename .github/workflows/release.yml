@@ -1,0 +1,53 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build And Publish Release
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake --preset vs2022-win32
+
+      - name: Build Debug
+        run: cmake --build --preset debug -- /m
+
+      - name: Build Release
+        run: cmake --build --preset release -- /m
+
+      - name: Build RelWithDebInfo
+        run: cmake --build --preset relwithdebinfo -- /m
+
+      - name: Stage Release Package
+        run: cmake --build --preset stage-release -- /m
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $zip = Get-ChildItem "out/build/vs2022-win32/package" -Filter "HAC2-*-Release.zip" | Select-Object -First 1
+          $sha = Get-ChildItem "out/build/vs2022-win32/package" -Filter "HAC2-*-Release.zip.sha256" | Select-Object -First 1
+          if (-not $zip -or -not $sha) {
+            throw "Release assets were not generated."
+          }
+
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $zip.FullName $sha.FullName --clobber
+          } else {
+            gh release create $tag $zip.FullName $sha.FullName --title "HAC2 2026 Win32 CMake Baseline" --notes-file RELEASE_NOTES.md
+          }
