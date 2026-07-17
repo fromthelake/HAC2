@@ -1,6 +1,7 @@
 #include "Direct3D.h"
 #include "Optic.h"
 #include "Sightjacker.h"
+#include "BookmarkOverlay.h"
 #include "CustomChat.h"
 #include "Preferences.h"
 #include "SettingsUIEnums.h"
@@ -37,6 +38,7 @@ HRESULT __stdcall endScene(LPDIRECT3DDEVICE9 device) {
 	Optic::render();
 	SightJacker::draw();
 	Chat::draw();
+	BookmarkOverlay::draw();
 
 	//temporary
 	static bool firstEnd = true;
@@ -54,6 +56,7 @@ HRESULT __stdcall reset(LPDIRECT3DDEVICE9 device, D3DPRESENT_PARAMETERS* pPresen
 	Optic::lost();
 	SightJacker::lost();
 	Chat::lost();
+	BookmarkOverlay::lost();
 	HRESULT res;
 
 	if(!originalReset) {
@@ -65,6 +68,7 @@ HRESULT __stdcall reset(LPDIRECT3DDEVICE9 device, D3DPRESENT_PARAMETERS* pPresen
 	Optic::reset();
 	SightJacker::reset();
 	Chat::reset();
+	BookmarkOverlay::reset();
 
 	if(!originalReset) {
 		__asm {

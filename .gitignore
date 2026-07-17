@@ -14,6 +14,8 @@
 [Rr]elease No-AC/
 x64/
 build/
+[Oo]ut/
+.deps/
 [Bb]in/
 [Oo]bj/
 

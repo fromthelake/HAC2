@@ -1,0 +1,13 @@
+Checks: >
+  bugprone-*,
+  cppcoreguidelines-pro-type-member-init,
+  modernize-use-nullptr,
+  performance-*,
+  readability-braces-around-statements,
+  readability-redundant-string-init
+WarningsAsErrors: ''
+HeaderFilterRegex: 'src/(hac|loader)/.*'
+FormatStyle: file
+CheckOptions:
+  - key: cppcoreguidelines-pro-type-member-init.IgnoreArrays
+    value: 'true'

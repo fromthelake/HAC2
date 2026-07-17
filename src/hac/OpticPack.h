@@ -6,14 +6,13 @@
 #include <memory>
 #include <map>
 #include <cstdint>
-#include <boost/serialization/strong_typedef.hpp>
 
 namespace Optic {
 
-BOOST_STRONG_TYPEDEF(std::uint8_t, imageBin);
-BOOST_STRONG_TYPEDEF(std::uint8_t, audioBin);
-typedef std::pair<int, std::shared_ptr<const imageBin>> OpticImage;
-typedef std::pair<int, std::shared_ptr<const audioBin>> OpticAudio;
+typedef std::uint8_t imageBin;
+typedef std::uint8_t audioBin;
+typedef std::pair<int, std::shared_ptr<const imageBin[]>> OpticImage;
+typedef std::pair<int, std::shared_ptr<const audioBin[]>> OpticAudio;
 
 class OpticPackException : public OpticException {
 public:
@@ -38,10 +37,10 @@ class OpticPack {
 	OpticPack& operator=(const OpticPack&);
 	OpticPack(const OpticPack&);
 	void loadAssets() const;
-	static std::map<std::string, std::string> parseMeta(std::unique_ptr<char> buffer);
-	
+	static std::map<std::string, std::string> parseMeta(std::unique_ptr<char[]> buffer);
+
 	template<typename T>
-	static std::pair<int, std::unique_ptr<T>> fetchFile(HZIP handle, const std::string& file,
+	static std::pair<int, std::unique_ptr<T[]>> fetchFile(HZIP handle, const std::string& file,
 		bool text = false);
 
 	static OpticPackMeta loadMeta(HZIP handle);

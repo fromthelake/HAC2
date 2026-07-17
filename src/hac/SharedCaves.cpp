@@ -24,7 +24,9 @@
 #include "Optic.h"
 #include "ScoreboardTimer.h"
 #include "DiscordHandlers.h"
+#ifdef HAC_ENABLE_DISCORD
 #include <discord-rpc.h>
+#endif
 #include <string>
 #include <memory>
 #include <cstdint>
@@ -77,7 +79,7 @@ void engineTick() {
 
 void resolutionNotify() {
 	Chat::resolutionChange();
-	
+
 	if(Preferences::find<bool>("hud_ratio_fix", true)) {
 		HUDScale::reset();
 		HUDScale::ratioFix();
@@ -167,7 +169,7 @@ void _declspec(naked) serverJoinCave() {
 		push eax
 		call beginDownload
 		add esp, 4
-		
+
 		Abort:
 		call joinCaveUnlock
 		popad
@@ -304,16 +306,16 @@ void playerEvent(std::uint32_t local, std::uint32_t victim, std::uint32_t killer
 	killer = (killer | 0xFFFF0000) ^ 0xFFFF0000;
 
 	if(gEvent >= FLAG_CAPTURED && gEvent <= ENEMY_FLAG_IDLE_RETURNED) {
-		event = std::make_shared<CTFEvent>(CTFEvent(gEvent, victim, killer, local, GetTickCount()));	
+		event = std::make_shared<CTFEvent>(CTFEvent(gEvent, victim, killer, local, GetTickCount()));
 	} else if(gEvent == FALLING_DEATH || gEvent == GUARDIAN_KILL || gEvent == VEHICLE_KILL || gEvent == SUICIDE) {
 		SightJacker::playerDied(killer);
-		event = std::make_shared<PlayerEnvironmentalDeath>(gEvent, killer, local, GetTickCount());	
+		event = std::make_shared<PlayerEnvironmentalDeath>(gEvent, killer, local, GetTickCount());
 	} else if(gEvent == PLAYER_KILL || gEvent == BETRAYED) {
 		SightJacker::playerDied(victim);
-		event = std::make_shared<PlayerKilled>(gEvent, victim, killer, local, GetTickCount());	
+		event = std::make_shared<PlayerKilled>(gEvent, victim, killer, local, GetTickCount());
 	} else if(gEvent == LOCAL_KILLED_PLAYER) {
 		SightJacker::playerDied(killer);
-		event = std::make_shared<PlayerKilled>(gEvent, killer, victim, local, GetTickCount());	
+		event = std::make_shared<PlayerKilled>(gEvent, killer, victim, local, GetTickCount());
 	} else {
 		broadcast = false;
 	}

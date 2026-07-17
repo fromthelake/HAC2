@@ -1,0 +1,91 @@
+project: HAC2
+target: "Halo Custom Edition Patch 1.0.10, Win32/x86"
+policy:
+  maintained_release_path:
+    allowed_license_families:
+      - MIT
+      - BSD
+      - Apache-2.0
+      - zlib
+      - Public-Domain
+      - Microsoft-redistributable
+    disallowed_license_families:
+      - GPL
+      - LGPL
+      - AGPL
+  notes:
+    - "No runtime DLL self-update/download path is allowed."
+    - "Vendored legacy code must remain documented until replaced."
+
+dependencies:
+  - id: microsoft-dxsdk-d3dx
+    name: Microsoft.DXSDK.D3DX
+    version: 9.29.952.8
+    source: "https://www.nuget.org/packages/Microsoft.DXSDK.D3DX/9.29.952.8"
+    usage: "D3DX9 headers, x86 import library, optional D3DX9_43.dll runtime"
+    acquisition: "CMake FetchContent or local package path"
+    verification: "SHA-256 URL_HASH in src/hac/CMakeLists.txt"
+    license_family: Microsoft-redistributable
+    license_file: "LICENSES/Microsoft.DXSDK.D3DX.txt"
+    maintained_path: true
+
+  - id: lua
+    name: Lua
+    version: 5.1.5
+    source: "https://www.lua.org/ftp/lua-5.1.5.tar.gz"
+    usage: "Optic Lua scripting"
+    acquisition: "CMake FetchContent or local Lua path"
+    verification: "SHA-256 URL_HASH in src/hac/CMakeLists.txt"
+    license_family: MIT
+    license_file: "LICENSES/Lua-5.1.5.txt"
+    maintained_path: true
+
+  - id: miniaudio
+    name: miniaudio
+    version: 0.11.25
+    source: "https://github.com/mackron/miniaudio"
+    usage: "Optic custom MP3 playback"
+    acquisition: "CMake file(DOWNLOAD)"
+    verification: "SHA-256 EXPECTED_HASH in src/hac/CMakeLists.txt"
+    license_family: MIT-0
+    license_file: "LICENSES/miniaudio-0.11.25.txt"
+    maintained_path: true
+
+vendored_legacy:
+  - id: happyhttp
+    path: src/hac/happyhttp
+    usage: "Historical HTTP map-download requests"
+    replacement_target: "WinHTTP wrapper"
+    status: "Keep until map downloader passes runtime tests with replacement."
+
+  - id: xunzip
+    path: src/hac/xzip/XUnzip.*
+    usage: "ZIP extraction for maps and Optic packs"
+    replacement_target: "miniz"
+    status: "Keep until ZIP extraction passes map and Optic runtime tests."
+
+  - id: xde
+    path: src/hac/xde
+    usage: "x86 instruction decoding for hooks"
+    replacement_target: "Zydis or a documented minimal length decoder"
+    status: "Keep until hook installation passes startup/runtime tests."
+
+  - id: jsoncpp-vendored
+    path: src/hac/jsoncpp.cpp
+    usage: "JSON parsing in existing client code"
+    replacement_target: "Pinned upstream JsonCpp via CMake"
+    status: "Keep until API-compatible replacement builds and tests."
+
+  - id: rapidxml
+    path: src/hac/rapidxml
+    usage: "XML parsing in existing client code"
+    replacement_target: "pugixml"
+    status: "Keep until XML call-sites are migrated and tested."
+
+removed:
+  - id: loader-self-updater
+    reason: "Unsigned runtime HTTP DLL download is not acceptable for maintained 2026 builds."
+  - id: libzplay
+    reason: "Replaced by miniaudio for Optic audio."
+  - id: trex-password-masker
+    reason: "Legacy HAC account login path was removed."

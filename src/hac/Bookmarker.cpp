@@ -1,4 +1,5 @@
 #include "Bookmarker.h"
+#include "BookmarkOverlay.h"
 #include "ServerQuery.h"
 #include "InputHandler.h"
 #include "KeyMappings.h"
@@ -14,9 +15,12 @@
 #include "Benchmark.h"
 #include "SlotQueue.h"
 #include "Preferences.h"
+#include "HacString.h"
 #include <algorithm>
+#include <atomic>
 #include <sstream>
 #include <fstream>
+#include <mutex>
 #include <process.h>
 
 using namespace keymappings;
@@ -25,6 +29,8 @@ using namespace EngineState;
 
 std::vector<ServerBookmark> Bookmarker::bookmarks;
 bool Bookmarker::initialised = false;
+static std::mutex bookmarksMutex;
+static std::atomic_bool bookmarkDisplayActive(false);
 
 Bookmarker::Bookmarker() {
 	InitializeCriticalSection(&outputCS);
@@ -47,27 +53,46 @@ ServerBookmark::operator ServerInfo() {
 void Bookmarker::bookmark(const char* ip, const wchar_t* reconnectPassword, const wchar_t* serverName) {
 	if(strcmp(pCurrentMap, "ui") == 0) {
 		HUDMessage(Language::GetString(BOOKMARK_MENU));
-	} else if(erase(ip)) {
-		HUDMessage(Language::GetString(BOOKMARK_DELETE));
 	} else {
-		if(bookmarks.size() < 20) {
-			ServerBookmark sb;
-			strcpy_s(sb.address, 32, ip);
-			wcscpy_s(sb.name, 64, serverName);
-			wcscpy_s(sb.password, 32, reconnectPassword);
-			bookmarks.emplace_back(sb);
+		bool removed = false;
+		bool added = false;
+
+		{
+			std::lock_guard<std::mutex> lock(bookmarksMutex);
+			std::vector<ServerBookmark>::iterator it = std::find_if(bookmarks.begin(), bookmarks.end(),
+				[&ip](const ServerBookmark& bm) { return strcmp(ip, bm.address) == 0; } );
+
+			if(it != bookmarks.end()) {
+				bookmarks.erase(it);
+				removed = true;
+			} else if(bookmarks.size() < 20) {
+				ServerBookmark sb;
+				std::wstring cleanName = HacString::sanitizeDisplayText(std::wstring(serverName));
+				strcpy_s(sb.address, 32, ip);
+				wcscpy_s(sb.name, 64, cleanName.c_str());
+				wcscpy_s(sb.password, 32, reconnectPassword);
+				bookmarks.emplace_back(sb);
+				added = true;
+			}
+		}
+
+		if(removed) {
+			HUDMessage(Language::GetString(BOOKMARK_DELETE));
+		} else if(added) {
 			HUDMessage(Language::GetString(BOOKMARK_ADDED));
 		} else {
 			HUDMessage(Language::GetString(BOOKMARK_LIMIT));
 		}
+
+		save();
 	}
 
-	save();
 	PlayMPSound(_multiplayer_sound_countdown_timer_end);
 }
 
 bool Bookmarker::erase(const char* ip) {
-	std::vector<ServerBookmark>::iterator it = std::find_if(bookmarks.begin(), bookmarks.end(), 
+	std::lock_guard<std::mutex> lock(bookmarksMutex);
+	std::vector<ServerBookmark>::iterator it = std::find_if(bookmarks.begin(), bookmarks.end(),
 		[&ip](const ServerBookmark& bm) { return strcmp(ip, bm.address) == 0; } );
 
 	if(it != bookmarks.end()) {
@@ -79,24 +104,36 @@ bool Bookmarker::erase(const char* ip) {
 }
 
 void Bookmarker::display() {
-	if(bookmarks.empty()) {
-		hkDrawText(Language::GetString(BOOKMARKS_EMPTY), C_TEXT_YELLOW);
+	std::vector<ServerBookmark> snapshot;
+	{
+		std::lock_guard<std::mutex> lock(bookmarksMutex);
+		snapshot = bookmarks;
+	}
+
+	if(snapshot.empty()) {
+		std::vector<BookmarkOverlay::Line> lines;
+		lines.emplace_back(Language::GetString(BOOKMARKS_EMPTY), C_TEXT_YELLOW);
+		BookmarkOverlay::show(lines, 6000);
 		return;
 	}
 
 	//Current value is stored otherwise a new bookmark being added
 	//could cause an out of bounds access on the below arrays - refactor
-	size_t numBookmarks = bookmarks.size();
+	size_t numBookmarks = snapshot.size();
 
 	statuses = new BOOKMARK_STATUS[numBookmarks]();
 	std::vector<HANDLE> threads;
 	maps = new std::string[numBookmarks]();
 
-	hkDrawText(Language::GetString(BOOKMARKS_QUERYING), C_TEXT_YELLOW);
+	{
+		std::vector<BookmarkOverlay::Line> lines;
+		lines.emplace_back(Language::GetString(BOOKMARKS_QUERYING), C_TEXT_YELLOW);
+		BookmarkOverlay::show(lines, 5000);
+	}
 
 	//Begin querying servers and updating output as responses come back
 	size_t i = 0;
-	for(auto iter = bookmarks.begin(); iter != bookmarks.end()|| i != numBookmarks; ++iter, ++i) {
+	for(auto iter = snapshot.begin(); iter != snapshot.end() && i != numBookmarks; ++iter, ++i) {
 		QueryArgs* args = new QueryArgs(this, iter->address, statuses[i], maps[i]);
 		threads.emplace_back((HANDLE)_beginthreadex(NULL, NULL, query, (void*)args, NULL, NULL));
 	}
@@ -104,9 +141,11 @@ void Bookmarker::display() {
 	DWORD res = WaitForMultipleObjects(numBookmarks, &threads.front(), TRUE, 5000);
 
 	if(res == WAIT_OBJECT_0) {
-		output(); //Final output - can't do real-time ouput because 'cls' glitches :(
+		output(snapshot); //Final output - can't do real-time ouput because 'cls' glitches :(
 	} else {
-		hkDrawText(Language::GetString(WORD_ERROR), C_TEXT_RED);
+		std::vector<BookmarkOverlay::Line> lines;
+		lines.emplace_back(Language::GetString(WORD_ERROR), C_TEXT_RED);
+		BookmarkOverlay::show(lines, 6000);
 	}
 
 	for(auto i = threads.begin(); i != threads.end(); i++) {
@@ -135,12 +174,12 @@ unsigned int __stdcall Bookmarker::query(void* o) {
 		bm.start();
 		bool success = query.query(buffer, 4096);
 		bm.stop();
-	
+
 		//Doesn't account for errors
 		if(success) {
 			QueryParser parser = QueryParser(buffer);
 			std::stringstream ping;
-			ping << floor(bm.time()) << "ms"; 
+			ping << floor(bm.time()) << "ms";
 			args->map = parser.getValue("mapname") + ", " + parser.getValue("gametype") + ", "
 				+ parser.getValue("numplayers")	+ "/" + parser.getValue("maxplayers") + ", " + ping.str();
 			args->status = ONLINE;
@@ -154,14 +193,17 @@ unsigned int __stdcall Bookmarker::query(void* o) {
 	return 0;
 }
 
-void Bookmarker::output() {
+void Bookmarker::output(const std::vector<ServerBookmark>& snapshot) {
 	char buff[256];
-	int i = 0;
 	C_TEXT_COLOUR colour;
+	std::vector<BookmarkOverlay::Line> lines;
 
 	EnterCriticalSection(&outputCS);
-	hkDrawText(Language::GetString(BOOKMARK_INSTRUCTION), C_TEXT_YELLOW);
-	for(auto iter = bookmarks.begin(); iter != bookmarks.end(); ++iter, ++i) {
+
+	lines.emplace_back(Language::GetString(BOOKMARK_INSTRUCTION), C_TEXT_YELLOW);
+
+	int i = 0;
+	for(auto iter = snapshot.begin(); iter != snapshot.end(); ++iter, ++i) {
 		switch(statuses[i]) {
 			case ONLINE:
 				colour = C_TEXT_GREEN;
@@ -174,28 +216,35 @@ void Bookmarker::output() {
 				colour = C_TEXT_YELLOW;
 		}
 
-		sprintf_s(buff, 256, "%d) %ws [%s]", i + 1, iter->name, maps[i].c_str());
-		hkDrawText(buff, colour);
+		std::wstring cleanName = HacString::sanitizeDisplayText(std::wstring(iter->name));
+		sprintf_s(buff, 256, "%d) %ws [%s]", i + 1, cleanName.c_str(), maps[i].c_str());
+		lines.emplace_back(buff, colour);
 	}
-	
-	//Hacky
-	setState(SLOW_OUTPUT);
-	Sleep(12000);
-	clearState(SLOW_OUTPUT);
+
+	BookmarkOverlay::show(lines, 9000);
 
 	LeaveCriticalSection(&outputCS);
 }
 
 bool Bookmarker::remove(size_t index) {
-	if(index <= bookmarks.size() && index > 0) {
-		bookmarks.erase(bookmarks.begin() + index - 1);
-		save();
-		return true;
+	bool removed = false;
+	{
+		std::lock_guard<std::mutex> lock(bookmarksMutex);
+		if(index <= bookmarks.size() && index > 0) {
+			bookmarks.erase(bookmarks.begin() + index - 1);
+			removed = true;
+		}
 	}
-	return false;
+
+	if(removed) {
+		save();
+	}
+
+	return removed;
 }
 
 ServerBookmark Bookmarker::get(int index) {
+	std::lock_guard<std::mutex> lock(bookmarksMutex);
 	return bookmarks.at(index - 1);
 }
 
@@ -203,8 +252,14 @@ void Bookmarker::save() {
 	ServerBookmark bookmark;
 	std::string path = getWorkingDir() + FILE_NAME;
 	std::ofstream ofs(path, std::ios::binary);
-	
-	for(auto iter = bookmarks.begin(); iter != bookmarks.end(); ++iter) {
+	std::vector<ServerBookmark> snapshot;
+
+	{
+		std::lock_guard<std::mutex> lock(bookmarksMutex);
+		snapshot = bookmarks;
+	}
+
+	for(auto iter = snapshot.begin(); iter != snapshot.end(); ++iter) {
 		strcpy_s(bookmark.address, 32, iter->address);
 		memcpy_s(bookmark.name, 128, iter->name, 128);
 		wcscpy_s(bookmark.password, 32, iter->password);
@@ -231,33 +286,42 @@ void Bookmarker::load() {
 
 	ServerBookmark bookmark;
 
+	std::vector<ServerBookmark> loaded;
 	for(int i = 0; i < entries; i++) {
 		ifs.read((char*)&bookmark, sizeof(ServerBookmark));
-		bookmarks.emplace_back(bookmark);
+		loaded.emplace_back(bookmark);
 	}
 
-	initialised = true;
+	{
+		std::lock_guard<std::mutex> lock(bookmarksMutex);
+		bookmarks = loaded;
+		initialised = true;
+	}
 }
 
 bool Bookmarker::clipboard(size_t index) {
-	if(index <= bookmarks.size() && index > 0) {
-		index--;
-		std::wstringstream stream;
-		stream << "connect " << bookmarks[index].address << " " << bookmarks[index].password;
-		const std::wstring& str  = stream.str();
-		HGLOBAL hMem =  GlobalAlloc(GMEM_MOVEABLE, (str.length() + 1) * sizeof(wchar_t));
-		if(hMem != NULL) {
-			memcpy(GlobalLock(hMem), str.c_str(), (str.length() + 1) * sizeof(wchar_t));
-			GlobalUnlock(hMem);
-			OpenClipboard(0);
-			EmptyClipboard();
-			SetClipboardData(CF_UNICODETEXT, hMem);
-			CloseClipboard();
+	ServerBookmark bookmark;
+	{
+		std::lock_guard<std::mutex> lock(bookmarksMutex);
+		if(index > bookmarks.size() || index == 0) {
+			return false;
 		}
-		return true;
+		bookmark = bookmarks[index - 1];
 	}
 
-	return false;
+	std::wstringstream stream;
+	stream << "connect " << bookmark.address << " " << bookmark.password;
+	const std::wstring& str  = stream.str();
+	HGLOBAL hMem =  GlobalAlloc(GMEM_MOVEABLE, (str.length() + 1) * sizeof(wchar_t));
+	if(hMem != NULL) {
+		memcpy(GlobalLock(hMem), str.c_str(), (str.length() + 1) * sizeof(wchar_t));
+		GlobalUnlock(hMem);
+		OpenClipboard(0);
+		EmptyClipboard();
+		SetClipboardData(CF_UNICODETEXT, hMem);
+		CloseClipboard();
+	}
+	return true;
 }
 
 Bookmarker::~Bookmarker() {
@@ -265,8 +329,18 @@ Bookmarker::~Bookmarker() {
 }
 
 void  __cdecl bookmarkDisplayAsync(void*) {
-	Bookmarker bookmark;
-	bookmark.display();
+	bool expected = false;
+	if(!bookmarkDisplayActive.compare_exchange_strong(expected, true)) {
+		return;
+	}
+
+	try {
+		Bookmarker bookmark;
+		bookmark.display();
+	} catch(...) {
+	}
+
+	bookmarkDisplayActive = false;
 }
 
 void bookmarkConnect(BYTE* pKeyboardBuffer) {
@@ -298,19 +372,19 @@ void bookmarkConnect(BYTE* pKeyboardBuffer) {
 						PlayMPSound(_multiplayer_sound_flag_failure);
 						break;
 					}
-					
+
 					QueryParser parser(response);
 					int maxPlayers = atoi(parser.getValue("maxplayers").c_str());
 					int numPlayers = atoi(parser.getValue("numplayers").c_str());
 					bool serverFull = numPlayers >= maxPlayers;
-					
+
 					if(serverFull && fullQueue(response, info, true)) {
 						HUDMessage(Language::GetString(BOOKMARK_WAITING));
 						PlayMPSound(_multiplayer_sound_countdown_timer_end);
 						break;
 					}
 				}
-				
+
 				std::string wAddress = sb.address;
 				int index = wAddress.find(":");
 				if(index != std::string::npos) {
@@ -335,7 +409,7 @@ void bookmarkRemove(BYTE* pKeyboardBuffer) {
 			if(pKeyboardBuffer[RIGHT_CTRL] != 0 || pKeyboardBuffer[LEFT_CTRL] != 0) {
 				b += 10;
 			}
-			
+
 			Bookmarker bookmark;
 			if(bookmark.remove(b + 1)) {
 				HUDMessage(Language::GetString(BOOKMARK_DELETE));

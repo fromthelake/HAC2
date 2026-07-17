@@ -79,10 +79,10 @@ void appendEventHandlers() {
 	if(address == NULL) {
 		throw HookException("appendEventHandlers failed.");
 	}
-	
+
 	UI_EVENT_HANDLER* original = *reinterpret_cast<UI_EVENT_HANDLER**>(address += 3);
 	memcpy_s(eventHandlers, UI_EVENT_CALLBACKS_END * 4, original, (LOAD_GAME_MENU_DELETE_FINISH + 1) * 4);
-	
+
 	eventHandlers[GENERAL_SCREEN_INIT] = generalInitialiseOptions;
 	eventHandlers[GENERAL_SCREEN_DEFAULTS] = generalSetDefaults;
 	eventHandlers[GENERAL_SCREEN_SET] = generalSave;
@@ -113,10 +113,10 @@ void appendDataInputHandlers() {
 	if(address == NULL) {
 		throw HookException("appendDataInputHandlers failed.");
 	}
-	
+
 	GAME_DATA_INPUT_HANDLER* original = *reinterpret_cast<GAME_DATA_INPUT_HANDLER**>(address += 3);
 	memcpy_s(gameDataHandlers, DATA_INPUT_FUNCTIONS_END * 4, original, (NETWORK_SETTINGS_UPDATE + 1) * 4);
-	
+
 	gameDataHandlers[OPTIC_MENU_UPDATE] = opticMenuUpdate;
 	gameDataHandlers[CHAT_MENU_UPDATE] = chatMenuUpdate;
 }
@@ -126,7 +126,7 @@ void install() {
 	appendDataInputHandlers();
 
 	patches = std::unique_ptr<PatchGroup>(new PatchGroup());
-	
+
 	{ //Get Halo to use our event handler callbacks
 		std::uint8_t replacement[sizeof(void*)];
 		UI_EVENT_HANDLER* pHandlers = eventHandlers;
@@ -314,7 +314,7 @@ UICallbackAction hacOptionsBeginEditing(UIWidgetGroup* group, void*, void*) {
 	chatPrefs.emplace_back(std::make_pair(Preferences::find<std::uint16_t>("typeface", default.first), default.second));
 
 	// chat font size
-	default = chatDefs[FONT_SIZE];	
+	default = chatDefs[FONT_SIZE];
 	std::uint16_t font_size = Preferences::find<std::uint16_t>("font_size", default.first);
 	std::uint16_t font_size_index = find_index(FontSizeMapping, sizeof(FontSizeMapping), font_size);
 	chatPrefs.emplace_back(std::make_pair(font_size_index, default.second));
@@ -375,12 +375,14 @@ SliderValues generalGetDefaults() {
 	SliderValues values;
 	values.emplace_back(std::make_pair(YesNo::YES, Bounds(0, YesNo::YN_END)));
 	values.emplace_back(std::make_pair(YesNo::YES, Bounds(0, YesNo::YN_END)));
-	values.emplace_back(std::make_pair(YesNo::YES, Bounds(0, YesNo::YN_END)));	
+	values.emplace_back(std::make_pair(YesNo::YES, Bounds(0, YesNo::YN_END)));
 	values.emplace_back(std::make_pair(YesNo::NO, Bounds(0, YesNo::YN_END)));
 	return values;
 }
 
 SliderValues controlsGetDefaults() {
+	SliderValues values;
+	return values;
 }
 
 SliderValues opticGetDefaults() {
@@ -394,7 +396,7 @@ SliderValues chatGetDefaults() {
 	SliderValues values;
 	values.emplace_back(std::make_pair(ChatRenderer::HAC2, Bounds(0, ChatRenderer::CR_END)));
 	values.emplace_back(std::make_pair(LineLimit::SIX, Bounds(0, LineLimit::LL_END)));
-	values.emplace_back(std::make_pair(ChatDisplayTime::_SEVEN, Bounds(0, ChatDisplayTime::DT_END)));	
+	values.emplace_back(std::make_pair(ChatDisplayTime::_SEVEN, Bounds(0, ChatDisplayTime::DT_END)));
 	values.emplace_back(std::make_pair(ChatAlign::LEFT, Bounds(0, ChatAlign::TA_END)));
 	values.emplace_back(std::make_pair(ChatAlign::LEFT, Bounds(0, ChatAlign::TA_END)));
 	values.emplace_back(std::make_pair(YesNo::YES, Bounds(0, YesNo::YN_END)));
@@ -448,7 +450,7 @@ std::vector<std::uint16_t> getSpinners(UIWidgetGroup* group, int spinnerCount) {
 
 	for(int i = 0; i < spinnerCount; i++) {
 		UIWidgetGroup* element = listItem->child;
-		
+
 		while(element->index != 2) {
 			element = element->next;
 
@@ -456,7 +458,7 @@ std::vector<std::uint16_t> getSpinners(UIWidgetGroup* group, int spinnerCount) {
 				//error
 			}
 		}
-		
+
 		values.emplace_back(element->stringIndex);
 		listItem = listItem->next;
 	}
@@ -469,7 +471,7 @@ void setSpinners(UIWidgetGroup* group, const SliderValues& values) {
 
 	for(auto i = values.begin(); i != values.end(); i++) {
 		UIWidgetGroup* element = listItem->child; //child container to first element (label or spinner)
-		
+
 		while(element->index != 2) {
 			element = element->next;
 
@@ -506,7 +508,7 @@ std::vector<T*> tagSearch(uint32_t tagClass, const char* tagName = NULL) {
 
 void testFunc() {
 	std::vector<UIWidget*> widgets = tagSearch<UIWidget>(DELA, "ui\\shell\\main_menu\\settings_select\\player_setup\\player_profile_edit\\video_settings\\video_options_menu");
-	
+
 	if(widgets.empty()) {
 		DebugHelper::DisplayAddress(1337, 10);
 	}

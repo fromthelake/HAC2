@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Launch Halo CE (Debug)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "C:\\Program Files (x86)\\Microsoft Games\\Halo Custom Edition\\haloce.exe",
+      "cwd": "C:\\Program Files (x86)\\Microsoft Games\\Halo Custom Edition",
+      "preLaunchTask": "CMake: deploy debug",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Launch Halo CE (RelWithDebInfo)",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "C:\\Program Files (x86)\\Microsoft Games\\Halo Custom Edition\\haloce.exe",
+      "cwd": "C:\\Program Files (x86)\\Microsoft Games\\Halo Custom Edition",
+      "preLaunchTask": "CMake: deploy relwithdebinfo",
+      "stopAtEntry": false
+    }
+  ]
+}

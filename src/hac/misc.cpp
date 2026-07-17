@@ -1,6 +1,7 @@
 #include "misc.h"
 #include "EnginePointers.h"
 #include <shlobj.h>
+#include <shellapi.h>
 #include <tchar.h>
 
 char* pProfilePath;

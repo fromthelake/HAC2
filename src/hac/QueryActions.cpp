@@ -25,8 +25,8 @@ namespace {
 
 void hudGreeting(const char* response) {
 	QueryParser parser(response);
-	std::string message = parser.getValue("welcome");
-	
+	std::string message = parser.getDisplayValue("welcome");
+
 	if(!message.empty()) {
 		HUDMessage(message);
 	}
@@ -55,7 +55,7 @@ void voipDetect(const char* response) {
 	}
 
 	if(!vent.empty() && (AppSearch::find("Ventrilo Client") || AppSearch::find("Ventrilo Client for Windows x64"))) {
-		std::string serverName = parser.getValue("vent3_sname");
+		std::string serverName = parser.getDisplayValue("vent3_sname");
 		std::string password = parser.getValue("vent3_pass");
 		std::string channel = parser.getValue("vent3_chan");
 		std::string chanpass = parser.getValue("vent3_chanpass");
@@ -65,7 +65,7 @@ void voipDetect(const char* response) {
 				<< "&channelname=" << channel << "&channelpassword=" << chanpass;
 		uri = stream.str();
 	}
-	
+
 	if(!uri.empty()) {
 		es::setState(es::VOIP_AVAILABLE);
 	} else {

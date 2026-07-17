@@ -1,5 +1,6 @@
 #include "Preferences.h"
 #include "misc.h"
+#include "HacString.h"
 #include <fstream>
 #include <sstream>
 
@@ -45,8 +46,8 @@ void parse(std::string line) {
 	if(pos != std::string::npos) {
 		std::string key = line.substr(0, pos);
 		std::string value = line.substr(pos + 1);
-		boost::trim(key);
-		boost::trim(value);
+		HacString::trim(key);
+		HacString::trim(value);
 		Preferences::prefs[key] = value;
 	}
 }

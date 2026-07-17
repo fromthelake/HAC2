@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ServerInformation.h"
+#include <string>
 #include <vector>
 #include <shlobj.h>
 
@@ -24,10 +25,10 @@ class Bookmarker {
 		UNKNOWN, OFFLINE, ONLINE
 	};
 	struct QueryArgs {
-		QueryArgs(Bookmarker* b, char* a, BOOKMARK_STATUS& s, std::string& m)
+		QueryArgs(Bookmarker* b, const char* a, BOOKMARK_STATUS& s, std::string& m)
 			: bookmarker(b), address(a), status(s), map(m) {}
 		Bookmarker* bookmarker;
-		char *address;
+		const char *address;
 		std::string& map;
 		BOOKMARK_STATUS& status;
 	};
@@ -36,7 +37,7 @@ class Bookmarker {
 	void load();
 	static bool initialised;
 	static unsigned int __stdcall query(void* o);
-	void output();
+	void output(const std::vector<ServerBookmark>& snapshot);
 	CRITICAL_SECTION outputCS;
 	BOOKMARK_STATUS *statuses;
 	std::string *maps;

@@ -3,6 +3,7 @@
 #include <string>
 #include <cstdint>
 #include <exception>
+#include <stdexcept>
 
 class CustomChatException : public std::runtime_error {
 public:

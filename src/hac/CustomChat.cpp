@@ -8,9 +8,9 @@
 #include "Patcher.h"
 #include "PatchGroup.h"
 #include "DebugHelper.h"
+#include "Preferences.h"
 #ifdef FONT_PRIV
 #include "FontHandler.h"
-#include "Preferences.h"
 #endif
 #include <Windows.h>
 #include <d3d9.h>
@@ -87,14 +87,14 @@ void createResources() {
 		}
 	}
 #endif
-	
+
 	fontHeight = Preferences::find("font_size", 30);
 
 	if(!fontHeight) {
 		fontHeight = static_cast<UINT>(34.0 * pResolution->height / 1440.0);
 	}
 
-	HRESULT res = D3DXCreateFont(D3DHook::pDevice, fontHeight, 0, FW_NORMAL, 1, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, 
+	HRESULT res = D3DXCreateFont(D3DHook::pDevice, fontHeight, 0, FW_NORMAL, 1, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
 								 ANTIALIASED_QUALITY, DEFAULT_PITCH | FF_DONTCARE, fontName, &font);
 
 	if(res != S_OK) {
@@ -110,7 +110,7 @@ void createResources() {
 #endif
 
 	res = D3DXCreateSprite(D3DHook::pDevice, &sprite);
-	
+
 	if(res != S_OK) {
 		font->Release();
 		std::stringstream err;
@@ -200,7 +200,7 @@ void draw() {
 		MessageBox(NULL, "Direct3D failed to draw sprite!", 0, 0);
 		return;
 	}
-	
+
 	D3DXMATRIX mat, oldMat;
 	D3DXMatrixIdentity(&mat);
 	mat._12 = -0.040f;
@@ -236,7 +236,7 @@ LPDIRECT3DTEXTURE9 renderTexture(const wchar_t* message, bool chat) {
 	D3DHook::pDevice->GetRenderTarget(0, &pBackBuffer);
 	D3DHook::pDevice->SetRenderTarget(0, pRenderSurface);
 	D3DHook::pDevice->Clear(0, NULL, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, D3DCOLOR_RGBA(0, 0, 0, 0), 1.0f, 0);
-	
+
 	D3DHook::pDevice->BeginScene();
 	RECT font_rect;
 	SetRect(&font_rect, 0, 0, 0, 0);
@@ -260,7 +260,7 @@ void queueText(LPDIRECT3DTEXTURE9 texture) {
 	Optic::OpticMedal line(sprite);
 	line.setSlideAnimation(defaultSlideAnimation);
 
-	std::for_each(text.begin(), text.end(), 
+	std::for_each(text.begin(), text.end(),
 		[&line](std::pair<Optic::OpticMedal, LPDIRECT3DTEXTURE9>& active) {
 			if(line.group().group == active.first.group().group && !active.first.ending()) {
 				active.first.pushNotify(line.dimensions());
@@ -274,7 +274,7 @@ void queueText(LPDIRECT3DTEXTURE9 texture) {
 	while(text.size() > maxTextLines) {
 		auto& medal = text[0];
 		medal.second->Release();
-		text.pop_front();		
+		text.pop_front();
 	}
 }
 

@@ -7,7 +7,6 @@
 #include "EngineFunctions.h"
 #include "Language.h"
 #include "KeyMappings.h"
-#include <boost/lexical_cast.hpp>
 #include <cstdint>
 #include <vector>
 #include <map>
@@ -80,7 +79,7 @@ void reset(bool bg_reset) {
 	for(size_t i = 0, j = originalIconOffsets.size(); i != j; i++) {
 		*pGametypeIconOffsets[i] = originalIconOffsets[i];
 	}
-	
+
 	for(size_t i = 0, j = originalRadarMask.size(); i != j; i++) {
 		*pRadarMask[i] = originalRadarMask[i];
 	}
@@ -104,10 +103,10 @@ void ratioFix(bool command) {
 	if(command && !offsets.empty()) {
 		return;
 	}
-	
+
 	originalText.clear();
 	offsets.clear();
-	double aspect = (640.0 / 480.0) / (pResolution->width / static_cast<float>(pResolution->height)); 
+	double aspect = (640.0 / 480.0) / (pResolution->width / static_cast<float>(pResolution->height));
 	scale(aspect, 1.0f);
 	scale_factor = 1.0f;
 	x_scale = aspect;
@@ -118,7 +117,7 @@ void adjust(BYTE *pMouseBuffer) {
 		bool print = false;
 		if(pMouseBuffer[MOUSE_UP]) {
 			pMouseBuffer[MOUSE_UP] = 0;
-			if(scale_factor < 1.99f) {	
+			if(scale_factor < 1.99f) {
 				scale_factor *= 1.01f;
 				scale(1.01f, 1.01f);
 				print = true;
@@ -200,7 +199,7 @@ void scale(float x, float y) {
 		*pGametypeIconOffsets[i] = static_cast<std::uint16_t>
 			((originalIconOffsets[i] - 2) + ((640 - originalIconOffsets[i]) / (1.0f / (1 - x))));
 	}
-	
+
 	for(size_t i = 0, j = pRadarMask.size(); i != j; ++i) {
 		//*pRadarMask[i] = originalRadarMask[i] * x;
 	}
@@ -224,13 +223,13 @@ void scale(float x, float y) {
 		scale((*i)->auxiliary_overlays, x, y);
 
 		Reflexive<AuxiliaryHUDMeter>& aux_hud = (*i)->auxiliary_hud_meters;
-		
+
 		for(std::uint32_t j = 0; j < aux_hud.count; ++j) {
 			scale(aux_hud.tag[j].bg_layout, x, y);
 			scale(aux_hud.tag[j].meter_layout, x, y);
 		}
 	}
-	
+
 	for(auto i = ghud.begin(); i != ghud.end(); ++i) {
 		scale((*i)->bg, x, y);
 		scale((*i)->total_grenades_bg, x, y);
@@ -249,7 +248,7 @@ void scale(float x, float y) {
 		for(std::uint32_t j = 0; j < reticleMeta.count; ++j) {
 			scale(reticleMeta.tag[j].overlays, x, y);
 		}
-		
+
 		for(std::uint32_t j = 0; j < overlayMeta.count; ++j) {
 			scale((*i)->overlay_elements.tag[j].overlays, x, y);
 		}

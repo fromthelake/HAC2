@@ -1,5 +1,5 @@
 #include "OpticMisc.h"
-#include <boost/lexical_cast.hpp>
+#include "HacString.h"
 #include <vector>
 #include <cstdint>
 
@@ -11,7 +11,7 @@ std::vector<std::uint16_t> split(const std::string &s, char delim) {
     std::string item;
 
     while (std::getline(ss, item, delim)) {
-		tokens.push_back(boost::lexical_cast<std::uint16_t>(item));
+		tokens.push_back(HacString::lexicalCast<std::uint16_t>(item));
     }
 
     return tokens;
@@ -19,7 +19,7 @@ std::vector<std::uint16_t> split(const std::string &s, char delim) {
 
 int versionCheck(const std::string& version, const Version& apiVersion) try {
 	std::vector<std::uint16_t> tokens = split(version, '.');
-		
+
 	if(tokens.size() != 3) {
 		return VERSION_RELATION::UNKNOWN_VERSION;
 	}
@@ -37,7 +37,7 @@ int versionCheck(const std::string& version, const Version& apiVersion) try {
 	} else {
 		return VERSION_RELATION::OUT_OF_DATE;
 	}
-} catch(boost::bad_lexical_cast) {
+} catch(std::invalid_argument&) {
 	return VERSION_RELATION::UNKNOWN_VERSION;
 }
 

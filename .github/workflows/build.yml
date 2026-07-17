@@ -1,0 +1,42 @@
+name: Build
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows-win32:
+    name: Windows VS 2022 Win32
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake --preset vs2022-win32
+
+      - name: Build Debug
+        run: cmake --build --preset debug -- /m
+
+      - name: Build Release
+        run: cmake --build --preset release -- /m
+
+      - name: Build RelWithDebInfo
+        run: cmake --build --preset relwithdebinfo -- /m
+
+      - name: Stage Release Package
+        run: cmake --build --preset stage-release -- /m
+
+      - name: Upload Release Package Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HAC2-Release-Win32
+          path: |
+            out/build/vs2022-win32/package/HAC2-*-Release
+            out/build/vs2022-win32/package/HAC2-*-Release.zip
+            out/build/vs2022-win32/package/HAC2-*-Release.zip.sha256

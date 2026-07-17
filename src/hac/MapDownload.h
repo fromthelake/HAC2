@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <stdexcept>
 
 class MapDownloadException : public std::runtime_error {
 public:

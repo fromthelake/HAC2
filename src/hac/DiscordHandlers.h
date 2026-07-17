@@ -1,5 +1,6 @@
 #pragma once
 
+#ifdef HAC_ENABLE_DISCORD
 #include <discord-rpc.h>
 
 #define DISCORD_APP_ID "378294396438839302"
@@ -16,3 +17,10 @@ void joinRequest(const DiscordJoinRequest* request);
 void presenceUpdate();
 
 } // DiscordHandlers
+#else
+namespace DiscordHandlers {
+
+inline void presenceUpdate() {}
+
+} // DiscordHandlers
+#endif

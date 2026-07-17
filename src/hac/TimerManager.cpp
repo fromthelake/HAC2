@@ -6,6 +6,7 @@
 #include "console.h"
 #include <string>
 #include <map>
+#include <stdexcept>
 #include <Windows.h>
 #include <process.h>
 
@@ -137,7 +138,7 @@ bool initialise() {
 		xml_document<> doc;    // character type defaults to char
 		doc.parse<0>(xml);    // 0 means default parse flags
 		xml_node<> *node = doc.first_node("maps");
-		
+
 		//Loop over all of the maps
 		for(xml_node<> *n = node->first_node(); n != 0; n = n->next_sibling()) {
 			xml_attribute<> *a = n->first_attribute("name");

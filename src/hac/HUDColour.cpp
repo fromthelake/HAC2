@@ -8,6 +8,7 @@
 #include "DebugHelper.h"
 #include "EventDispatcher.h"
 #include "Shared.h"
+#include <algorithm>
 #include <cstdint>
 #include <vector>
 #include <map>
@@ -33,7 +34,7 @@ enum AdjustMode {
 } adjust_state = BEGIN_ADJUST;
 
 HSVColour offsets = {0};
-std::map<ColourInformation*, ColourInformation> original; 
+std::map<ColourInformation*, ColourInformation> original;
 std::map<ToggleState, std::vector<ColourInformation*>> groups;
 
 
@@ -59,7 +60,7 @@ void reset() {
 
 /*
  * Clear needs to be called on each map load to prevent corruption
- * caused by attempting to reset the HUD to defaults belonging to 
+ * caused by attempting to reset the HUD to defaults belonging to
  * the previous map
  */
 void clear() {
@@ -80,7 +81,7 @@ void adjust(BYTE *pMouseBuffer) {
 		} else {
 			return;
 		}
-		
+
 		int message = 0;
 
 		switch(adjust_state) {
@@ -97,7 +98,7 @@ void adjust(BYTE *pMouseBuffer) {
 				message = HUD_VALUE;
 				break;
 		}
-		
+
 		colour(offsets, state);
 	}
 }
@@ -183,7 +184,7 @@ void saveState() {
 			Preferences::add("tertiary_sat", offsets.saturation);
 			Preferences::add("tertiary_val", offsets.value);
 			break;
-	}	
+	}
 }
 
 void toggle() {
@@ -250,7 +251,7 @@ std::vector<T*> tagSearch(uint32_t tagClass, const char* tagName = NULL) {
 
 double clamp(const double& component, const double& offset, double lower) {
 	double clamped = component + offset;
-	
+
 	if(clamped > 1.0) {
 		clamped = 1.0;
 	} else if(clamped < lower) {
@@ -349,7 +350,7 @@ void groupElements() {
 			tertiary.emplace_back(&aux_overlay.tag[j].flashing_colour);
 		}
 	}
-	
+
 	for(auto i = ghud.begin(); i != ghud.end(); i++) {
 		primary.emplace_back(&(*i)->bg_default_colour);
 		secondary.emplace_back(&(*i)->bg_disabled_colour);
@@ -376,7 +377,7 @@ void groupElements() {
 			primary.emplace_back(&number_elements.tag[j].default_colour);
 			tertiary.emplace_back(&number_elements.tag[j].flashing_colour);
 		}
-	
+
 		for(unsigned int j = 0; j < static_elements.count; j++) {
 			primary.emplace_back(&static_elements.tag[j].default_colour);
 			secondary.emplace_back(&static_elements.tag[j].disabled_colour);
@@ -394,7 +395,7 @@ void groupElements() {
 		}
 
 		Reflexive<OverlayElement>& overlayMeta = (*i)->overlay_elements;
-		
+
 		for(unsigned int j = 0; j < overlayMeta.count; j++) {
 			Reflexive<Overlay>& overlays = overlayMeta.tag[j].overlays;
 			for(unsigned int k = 0; k < overlays.count; k++) {
@@ -421,11 +422,11 @@ void colour(const HSVColour& offsets, ToggleState state) {
 }
 
 HSVColour rgb2hsv(RGBColour& rgb) {
-	double min = min(rgb.blue, min(rgb.green, rgb.red));
-	double max = max(rgb.blue, max(rgb.green, rgb.red));
+	double minChannel = std::min(rgb.blue, std::min(rgb.green, rgb.red));
+	double maxChannel = std::max(rgb.blue, std::max(rgb.green, rgb.red));
 
 	HSVColour hsv = {0.0};
-	hsv.value = max;
+	hsv.value = maxChannel;
 
 	if(hsv.value == 0.0) {
 		return hsv;
@@ -435,27 +436,26 @@ HSVColour rgb2hsv(RGBColour& rgb) {
 	rgb.green /= hsv.value;
 	rgb.blue /= hsv.value;
 
-	min = min(rgb.blue, min(rgb.green, rgb.red));
-	max = max(rgb.blue, max(rgb.green, rgb.red));
+	minChannel = std::min(rgb.blue, std::min(rgb.green, rgb.red));
+	maxChannel = std::max(rgb.blue, std::max(rgb.green, rgb.red));
 
-	hsv.saturation = max - min;
+	hsv.saturation = maxChannel - minChannel;
 
 	if(hsv.saturation == 0.0) {
 		return hsv;
 	}
 
-	rgb.red = (rgb.red - min)/(max - min);
-	rgb.green = (rgb.green - min)/(max - min);
-	rgb.blue = (rgb.blue - min)/(max - min);
-	min = min(rgb.blue, min(rgb.green, rgb.red));
-	max = max(rgb.blue, max(rgb.green, rgb.red));
+	rgb.red = (rgb.red - minChannel)/(maxChannel - minChannel);
+	rgb.green = (rgb.green - minChannel)/(maxChannel - minChannel);
+	rgb.blue = (rgb.blue - minChannel)/(maxChannel - minChannel);
+	maxChannel = std::max(rgb.blue, std::max(rgb.green, rgb.red));
 
-	if(max == rgb.red) {
+	if(maxChannel == rgb.red) {
 		hsv.hue = 60.0 * (rgb.green - rgb.blue);
 		if(hsv.hue < 0.0) {
 			hsv.hue += 360.0;
 		}
-	} else if(max == rgb.green) {
+	} else if(maxChannel == rgb.green) {
 		hsv.hue = 120.0 + 60.0 * (rgb.blue - rgb.red);
 	} else {
 		hsv.hue = 240.0 + 60.0 * (rgb.red - rgb.green);
@@ -477,11 +477,11 @@ RGBColour hsv2rgb(HSVColour& hsv) {
     }
 
 	hh = fmod(hsv.hue, 360.0);
-   
+
 	if(hh >= 360.0) {
 		hh = 0.0;
 	}
-    
+
 	hh /= 60.0;
     i = static_cast<long>(hh);
     ff = hh - i;

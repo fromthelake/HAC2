@@ -10,7 +10,9 @@
 #include "ServerInformation.h"
 #include "DiscordHandlers.h"
 #include "HUDColour.h"
+#ifdef HAC_ENABLE_DISCORD
 #include <discord-rpc.h>
+#endif
 #include <ctime>
 #include <sstream>
 
@@ -39,9 +41,9 @@ void gamespeed(DSData<float>* packet) {
 
 void handshake(DSHandshake* packet) {
 	std::stringstream version;
-	
+
 	if(packet->app == AppID::SAPP) {
-		serverInfo.type == ServerDetails::Type::SAPP;
+		serverInfo.type = ServerDetails::Type::SAPP;
 		serverInfo.mod_version = -1; // hack
 	}
 }

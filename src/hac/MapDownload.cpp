@@ -20,9 +20,12 @@
 #include "ServerInformation.h"
 #include "File.h"
 #include <Windows.h>
+#include <algorithm>
+#include <cctype>
 #include <sstream>
 #include <process.h>
 #include <memory>
+#include <vector>
 
 using namespace happyhttp;
 using namespace EngineTypes;
@@ -35,13 +38,13 @@ std::unique_ptr<RequestResponse> parseResponse(const std::string& json);
 struct DownloadArgs {
 	DownloadArgs(std::string map, DisplayUpdater& splash, const File& file) : handle(file), success(false), mapFound(true),
 		splash(splash), speed(0), done(0), total(0), bytesRecv(0),
-		prevBytes(0) {};
+		prevBytes(0), writeError(false) {};
 	std::string map;
 	const char* response;
 	DisplayUpdater& splash;
 	int speed, done, total,
 		bytesRecv, prevBytes;
-	bool success, mapFound;
+	bool success, mapFound, writeError;
 	const File& handle;
 };
 
@@ -55,6 +58,11 @@ struct ControlThreadArgs {
 	const char* response;
 };
 
+struct FetchBuffer {
+	std::string data;
+	bool truncated = false;
+};
+
 struct RequestResponse {
 	std::uint32_t status;
 	std::string message;
@@ -65,6 +73,83 @@ struct RequestResponse {
 	std::string map;
 	MIRROR_TYPE type;
 };
+
+namespace {
+
+constexpr std::size_t MAX_MAP_NAME_LENGTH = 64;
+constexpr std::size_t MAX_MIRROR_RESPONSE_BYTES = 64 * 1024;
+constexpr std::size_t MAX_MIRROR_URI_LENGTH = 2048;
+constexpr std::size_t MAX_MIRROR_HOST_LENGTH = 253;
+
+bool containsPathTraversal(const std::string& value) {
+	return value.find("..") != std::string::npos;
+}
+
+bool isSafeMapName(const std::string& map) {
+	if(map.empty() || map.size() > MAX_MAP_NAME_LENGTH || containsPathTraversal(map)) {
+		return false;
+	}
+
+	for(unsigned char ch : map) {
+		if(ch < 0x20 || ch == 0x7f) {
+			return false;
+		}
+
+		switch(ch) {
+			case '\\':
+			case '/':
+			case ':':
+			case '*':
+			case '?':
+			case '"':
+			case '<':
+			case '>':
+			case '|':
+				return false;
+		}
+	}
+
+	return true;
+}
+
+bool isSafeHostname(const std::string& host) {
+	if(host.empty() || host.size() > MAX_MIRROR_HOST_LENGTH) {
+		return false;
+	}
+
+	for(unsigned char ch : host) {
+		if(!(std::isalnum(ch) || ch == '-' || ch == '.')) {
+			return false;
+		}
+	}
+
+	return host.front() != '.' && host.back() != '.' && host.find("..") == std::string::npos;
+}
+
+bool isSafeUri(const std::string& uri) {
+	if(uri.empty() || uri.size() > MAX_MIRROR_URI_LENGTH || uri[0] != '/') {
+		return false;
+	}
+
+	for(unsigned char ch : uri) {
+		if(ch <= 0x20 || ch == 0x7f) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
+void validateMirrorResponse(const RequestResponse& response) {
+	if(!isSafeHostname(response.hostname) || !isSafeUri(response.uri) ||
+		response.token.size() > 2048 ||
+		(response.type == STORAGE_ONLY && response.map.empty()) ||
+		(!response.map.empty() && !isSafeMapName(response.map))) {
+		throw MapDownloadException("Map download mirror returned invalid metadata.");
+	}
+}
+
+}
 
 void progressMessage(DownloadArgs* args, const char* cLength) {
 	static int lastCheck = 0;
@@ -79,7 +164,11 @@ void progressMessage(DownloadArgs* args, const char* cLength) {
 		lastCheck = currTime;
 	}
 
-	int length = atoi(cLength);
+	int length = cLength ? atoi(cLength) : 0;
+	if(length <= 0) {
+		length = args->bytesRecv;
+	}
+
 	float totalMB = (length / 1024.f) / 1024.f;
 	float recvMB = (args->bytesRecv / 1024.f) / 1024.f;
 
@@ -105,7 +194,11 @@ void OnBegin(const happyhttp::Response* r, void* userdata) {
 
 void OnData(const happyhttp::Response* r, void* userdata, const unsigned char* data, int n) {
 	DownloadArgs* args = static_cast<DownloadArgs*>(userdata);
-	fwrite(data, n, 1, args->handle);
+	if(n > 0 && fwrite(data, n, 1, args->handle) != 1) {
+		args->writeError = true;
+		return;
+	}
+
 	args->bytesRecv += n;
 	progressMessage(args, r->getheader("Content-length"));
 }
@@ -115,8 +208,17 @@ void OnData(const happyhttp::Response* r, void* userdata, const unsigned char* d
  ************************************************/
 
 void OnFetchData(const happyhttp::Response* r, void* userdata, const unsigned char* data, int n) {
-	std::string* buffer = (std::string*)userdata;
-	buffer->append(reinterpret_cast<char*>(const_cast<unsigned char*>(data)), n);
+	FetchBuffer* buffer = static_cast<FetchBuffer*>(userdata);
+	if(n <= 0 || buffer->truncated) {
+		return;
+	}
+
+	if(buffer->data.size() + static_cast<std::size_t>(n) > MAX_MIRROR_RESPONSE_BYTES) {
+		buffer->truncated = true;
+		return;
+	}
+
+	buffer->data.append(reinterpret_cast<const char*>(data), n);
 }
 
 /*
@@ -162,21 +264,25 @@ void installMap(const std::string& map, uint32_t checksum) {
 		MapChecksum checksummer(path);
 		checksum = checksummer.checksum();
 	}
-	
+
 	addChecksum(map, checksum);
 	addMap(map.c_str());
 }
 
 std::unique_ptr<RequestResponse> fetchMirrorDetails(const std::string& map) {
 	char* key = "test"; //temp
-	char transformed[64] = {};
-	std::string buffer;
+	std::vector<char> transformed(map.size());
+	FetchBuffer buffer;
+
+	if(!isSafeMapName(map)) {
+		throw MapDownloadException("Invalid map name in server response.");
+	}
 
 	for(size_t i = 0, j = strlen(key); i < map.length(); ++i) {
 		transformed[i] = map[i] ^ key[i % j];
 	}
 
-	std::string encoded = urlencode(base64_encode(reinterpret_cast<const unsigned char*>(transformed), map.size()));
+	std::string encoded = urlencode(base64_encode(reinterpret_cast<const unsigned char*>(transformed.data()), transformed.size()));
 
 	std::string uri("/request/map/");
 	uri += encoded;
@@ -188,7 +294,11 @@ std::unique_ptr<RequestResponse> fetchMirrorDetails(const std::string& map) {
 		conn.pump();
 	}
 
-	return parseResponse(buffer);
+	if(buffer.truncated) {
+		throw MapDownloadException("Map download mirror response was too large.");
+	}
+
+	return parseResponse(buffer.data);
 }
 
 std::unique_ptr<RequestResponse> parseResponse(const std::string& json) {
@@ -220,13 +330,15 @@ std::unique_ptr<RequestResponse> parseResponse(const std::string& json) {
  */
 uint32_t fetchMap(DisplayUpdater& splash, const std::string& map, const File& file) {
 	DownloadArgs args(map, splash, file);
-	
+
 	//Fetch download mirror URL
 	std::unique_ptr<RequestResponse> mResponse = fetchMirrorDetails(map);
-	
+
 	if(mResponse->status != 200) {
 		throw MapDownloadException(mResponse->message);
 	}
+
+	validateMirrorResponse(*mResponse);
 
 	//Begin download
 	if(mResponse->type == 1) {
@@ -235,19 +347,21 @@ uint32_t fetchMap(DisplayUpdater& splash, const std::string& map, const File& fi
 
 	const char* headers[] = {"Content-type", "application/x-www-form-urlencoded", 0};
 	std::string body = "token=" + mResponse->token;
-	
+
 	happyhttp::Connection conn(mResponse->hostname.c_str(), 80);
 	conn.setcallbacks(OnBegin, OnData, NULL, &args);
 	conn.request("POST", mResponse->uri.c_str(), headers, reinterpret_cast<const unsigned char*>(body.c_str()), body.length());
 
-	while(conn.outstanding() && args.mapFound && !checkState(HALT_DOWNLOAD)) {
+	while(conn.outstanding() && args.mapFound && !args.writeError && !checkState(HALT_DOWNLOAD)) {
 		conn.pump();
 	}
-	
+
 	conn.close();
 
 	if(!args.mapFound) {
 		throw MapDownloadException(Language::GetString(DOWNLOAD_FILE_REMOTE_MISSING));
+	} else if(args.writeError) {
+		throw MapDownloadException("Unable to write downloaded map data.");
 	} else if(checkState(HALT_DOWNLOAD)) {
 		throw MapDownloadException(Language::GetString(DOWNLOAD_ABORT));
 	}
@@ -272,7 +386,7 @@ void processRequest(DisplayUpdater& splash, const std::string& map, File& file) 
 void __cdecl downloadThread(void* arg) {
 	ControlThreadArgs* args = static_cast<ControlThreadArgs*>(arg);
 	const char* response = args->response;
-	
+
 	//Retrieve the name of the map to download
 	QueryParser parser(response);
 	std::string map = parser.getValue("mapname");
@@ -290,7 +404,11 @@ void __cdecl downloadThread(void* arg) {
 	File file(path, "wb");
 
 	if(file != 0) {
-		try {		
+		try {
+			if(!isSafeMapName(map)) {
+				throw MapDownloadException("Invalid map name in server response.");
+			}
+
 			processRequest(splash, map, file);
 			splash.restore = false;
 			clearState(DOWNLOADING); //split second race condition :(
@@ -305,7 +423,7 @@ void __cdecl downloadThread(void* arg) {
 	file.close();
 	remove(path.c_str()); //clean up temporary file
 	splash.unpatch(); //patches need removed prematurely for the fix below to work :(
-	
+
 	//Negotiating UI fix
 	if(*overlayControl == NEGOTIATING_CONNECTION) {
 		Sleep(3000);

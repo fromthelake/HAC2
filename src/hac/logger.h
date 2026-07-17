@@ -1,38 +1,16 @@
-#ifndef LOGGER_H
-#define LOGGER_H
+#pragma once
 
-#include <fstream>
-#include <iostream>
-#include <shlobj.h>
+#include <string>
 
-using namespace std;
-
-class Logger {
-public:
-	enum MESSAGE_TYPE {
-		MESSAGE, NOTICE, ERROR
+namespace HacLog {
+	enum class Level {
+		Info,
+		Warning,
+		Error
 	};
 
-	bool init();
-	void write(string text, MESSAGE_TYPE type);
-	void writeln(string text, MESSAGE_TYPE type);
-	void setOutputLevel(MESSAGE_TYPE level);
-	void reprompt();
-	void setOutput(bool enabled);
-	void setLogFile(const char* filename);
-	static Logger* getInstance();
-
-
-private:
-	Logger(const char* filename, MESSAGE_TYPE level, bool enabled);
-	static Logger* logger;
-	static const char* logname;
-	static fstream log;
-	static MESSAGE_TYPE type;
-	string generate(string text, MESSAGE_TYPE type);
-	static MESSAGE_TYPE outputLevel;
-	static bool outputEnabled;
-	static string getPath();
-};
-
-#endif
+	void write(Level level, const std::string& message);
+	void info(const std::string& message);
+	void warning(const std::string& message);
+	void error(const std::string& message);
+}

@@ -3,6 +3,11 @@
 ArgContainer::ArgContainer(const std::string &arg) {
 	this->arg_line = arg;
 	argc = 0;
+
+	if(arg.empty()) {
+		return;
+	}
+
 	unsigned int word_start = 0;
 	size_t closing;
 
@@ -65,6 +70,10 @@ std::string ArgContainer::str(bool orginal) {
 }
 
 bool ArgContainer::ProcessBoolValue() {
+	if(argc <= 1) {
+		return false;
+	}
+
 	if(this->operator [](1) == "1" || this->operator [](1) == "true" || this->operator [](1) == "on" || this->operator [](1) == "enabled") return true;
 	if(this->operator [](1) == "0" || this->operator [](1) == "false" || this->operator [](1) == "off" || this->operator [](1) == "disabled") return false;
 	return false;

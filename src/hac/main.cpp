@@ -22,10 +22,15 @@
 #include "misc.h"
 #include "MapControl.h"
 #include "ObjectLimit.h"
+#include "BuildInfo.h"
+#include "logger.h"
 #include "DiscordHandlers.h"
+#ifdef HAC_ENABLE_DISCORD
 #include <discord-rpc.h>
+#endif
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
+#include <winternl.h>
 #include <process.h>
 #include <string>
 #include <memory>
@@ -50,7 +55,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID reserved) {
 		DisableThreadLibraryCalls(module);
 
 		HANDLE initialiser = reinterpret_cast<HANDLE>(_beginthreadex(0, 0, hacLaunch, 0, CREATE_SUSPENDED, 0));
-		
+
 		if(initialiser == NULL) {
 			OutputDebugString("Thread failure.");
 			return FALSE;
@@ -59,7 +64,7 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID reserved) {
 #ifndef _DEBUG
 		NTSTATUS status;
 		HMODULE mod = GetModuleHandle("ntdll.dll");
-			
+
 		if(mod == NULL) {
 			return FALSE;
 		}
@@ -88,11 +93,11 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID reserved) {
 	if(reason == DLL_PROCESS_DETACH) {
 		unload();
 	}
-    
+
 	return TRUE;
 }
 
-/*  
+/*
  * Only called for a graceful game quit. Don't really want to
  *  save preferences in the event of a crash.
  */
@@ -100,7 +105,10 @@ void onQuit(void*) {
 	Preferences::save();
 	Chat::disable();
 	Optic::unload();
+	terminateSubscribers();
+#ifdef HAC_ENABLE_DISCORD
     Discord_Shutdown();
+#endif
 }
 
 void unload() {
@@ -128,7 +136,7 @@ void onLaunch(void* args) {
 	//Wait for the init thread to complete
 	HANDLE initialiser = static_cast<HANDLE>(args);
 	DWORD result = WaitForSingleObject(initialiser, 10000);
-	
+
 	if(FAILED(result)) {
 		if(result == WAIT_TIMEOUT) {
 			OutputDebugString("Init wait timed out.");
@@ -136,7 +144,7 @@ void onLaunch(void* args) {
 			DebugHelper::Translate("Thread waiting");
 		}
 	}
-	
+
 	DWORD exitCode;
 
 	if(GetExitCodeThread(initialiser, &exitCode) == FALSE) {
@@ -167,12 +175,13 @@ void onLaunch(void* args) {
  */
 unsigned int __stdcall hacLaunch(void*) {
 	SetUnhandledExceptionFilter(crashHandler);
+	HacLog::info(std::string("Starting HAC2 ") + HAC_BUILD_VERSION + " " + HAC_BUILD_CONFIG + " " + HAC_GIT_SHA);
 	loadPreferences();
     initDiscord();
 
 	//Start event dispatcher
 	dispatcher = new EventDispatcher();
-	
+
 	//Start networking
 	/*Networking *connection = new Networking();
 	connection->registerDispatcher(modules);
@@ -187,7 +196,7 @@ unsigned int __stdcall hacLaunch(void*) {
 	DWORD status = NET_SUCCESS; //temporary
 
 	//Start packet handler
-	PacketTranslator *translator = new PacketTranslator();	
+	PacketTranslator *translator = new PacketTranslator();
 	translator->registerDispatcher(dispatcher);
 	modules.emplace_back(translator);
 
@@ -214,7 +223,7 @@ unsigned int __stdcall hacLaunch(void*) {
 			return -1;
 		}
 	}
-	
+
 	/* If the server is up and we connected, the ret code is 0 otherwise
 	 * it's NET_CONNECT_FAIL. However, this isn't considered a failure,
 	 * merely a prompt to tell the user that services will be unavailable
@@ -234,6 +243,7 @@ void loadPreferences() {
 }
 
 void initDiscord() {
+#ifdef HAC_ENABLE_DISCORD
     DiscordEventHandlers handlers;
     memset(&handlers, 0, sizeof(handlers));
     handlers.ready = DiscordHandlers::ready;
@@ -243,6 +253,7 @@ void initDiscord() {
     handlers.spectateGame = DiscordHandlers::spectate;
     handlers.joinRequest = DiscordHandlers::joinRequest;
     Discord_Initialize(DISCORD_APP_ID, &handlers, 1, nullptr);
+#endif
 }
 
 /*
@@ -253,9 +264,13 @@ void initDiscord() {
  */
 bool terminateSubscribers() {
 	bool success = true;
-	dispatcher->enqueue(std::make_shared<Event>(THREAD_EXIT));
+	if(dispatcher == nullptr) {
+		return true;
+	}
 
-	modules.clear();
+	if(!threads.empty()) {
+		dispatcher->enqueue(std::make_shared<Event>(THREAD_EXIT));
+	}
 
 	if(threads.empty()) {
 		return true;
@@ -263,7 +278,7 @@ bool terminateSubscribers() {
 
 	//Wait for subscribers to exit gracefully
 	DWORD result = WaitForMultipleObjects(threads.size(), &threads.front(), TRUE, 15000);
-	
+
 	if(result != WAIT_OBJECT_0) {
 		success = false;
 		if(result == WAIT_TIMEOUT) {
@@ -278,7 +293,7 @@ bool terminateSubscribers() {
 		DWORD code = 0;
 		if(GetExitCodeThread(*i, &code) != 0) {
 			if(code == STILL_ACTIVE) {
-				hkDrawText("Active thread found. Unloading may crash.", C_TEXT_RED);
+				OutputDebugString("Active HAC subscriber thread found during shutdown.");
 				success = false;
 			} else if(code != 0) {
 				OutputDebugString("Thread did not exit cleanly.");
@@ -292,6 +307,7 @@ bool terminateSubscribers() {
 	}
 
 	threads.clear();
+	modules.clear();
 
 	return success;
 }

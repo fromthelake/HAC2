@@ -1,4 +1,4 @@
-﻿#include "ConsoleCommands.h"
+#include "ConsoleCommands.h"
 #include "CustomChat.h"
 #include "ArgContainer.h"
 #include "console.h"
@@ -23,13 +23,19 @@
 #include "Preferences.h"
 #include "Language.h"
 #include "Optic.h"
+#include "OpticPack.h"
+#include "OpticPlayback.h"
 #include "MapChecksum.h"
 #include "ScopeBlur.h"
 #include "ParticleLimits.h"
 #include "ObjectLimit.h"
 #include "DisplayModes.h"
 #include "MapDownload.h"
-#include <boost/lexical_cast.hpp>
+#include "HacString.h"
+#include "BuildInfo.h"
+#include "logger.h"
+#include <Windows.h>
+#include <array>
 #include <string>
 #include <process.h>
 #include <sstream>
@@ -50,6 +56,95 @@ void bufferCommand(char* input);
 #include "DisplayModes.h"
 using namespace EngineTypes;
 using std::vector;
+
+namespace {
+
+bool isWritableMemory(const void* pointer, std::size_t bytes) {
+	if(pointer == nullptr || bytes == 0) {
+		return false;
+	}
+
+	MEMORY_BASIC_INFORMATION memory = {};
+	if(VirtualQuery(pointer, &memory, sizeof(memory)) == 0) {
+		return false;
+	}
+
+	const DWORD protection = memory.Protect & 0xff;
+	const bool writable = protection == PAGE_READWRITE ||
+		protection == PAGE_WRITECOPY ||
+		protection == PAGE_EXECUTE_READWRITE ||
+		protection == PAGE_EXECUTE_WRITECOPY;
+
+	if(memory.State != MEM_COMMIT || !writable ||
+		(memory.Protect & PAGE_GUARD) != 0 ||
+		(memory.Protect & PAGE_NOACCESS) != 0) {
+		return false;
+	}
+
+	const auto start = reinterpret_cast<std::uintptr_t>(pointer);
+	const auto end = start + bytes;
+	const auto regionEnd = reinterpret_cast<std::uintptr_t>(memory.BaseAddress) + memory.RegionSize;
+	return end >= start && end <= regionEnd;
+}
+
+bool terminalHistoryAvailable() {
+	return isWritableMemory(histBuffLen, sizeof(*histBuffLen)) &&
+		isWritableMemory(histBuff, 8 * 255) &&
+		*histBuffLen >= 0 &&
+		*histBuffLen < 8;
+}
+
+void suppressHaloCommand(char* input) {
+	if(!isWritableMemory(input, 1)) {
+		return;
+	}
+
+	__try {
+		input[0] = 0x3B; // prevent hooked function from processing
+	} __except(EXCEPTION_EXECUTE_HANDLER) {
+	}
+}
+
+void playSeanaeroAudio() {
+	static Optic::OpticPlayback playback;
+	static const std::array<const char*, 3> packs = { "halo3.zip", "halo4.zip", "haloreach.zip" };
+	bool foundAudio = false;
+
+	for(const char* packName : packs) {
+		try {
+			Optic::OpticPack pack(packName);
+			foundAudio = true;
+			if(playback.play(pack.fetchAudio("audio/untouchable.mp3"))) {
+				return;
+			}
+		} catch(const OpticException&) {
+		}
+	}
+
+	if(foundAudio) {
+		hkDrawText("seanaero audio test failed: audio/untouchable.mp3 was found but could not be played.", C_TEXT_RED);
+	} else {
+		hkDrawText("seanaero audio test failed: audio/untouchable.mp3 not found in installed Optic packs.", C_TEXT_RED);
+	}
+}
+
+void printHacVerification(bool includeAudioTest) {
+	char buffer[192] = {};
+	sprintf_s(buffer, "HAC2 verify: version %s, config %s, git %s", HAC_BUILD_VERSION, HAC_BUILD_CONFIG, HAC_GIT_SHA);
+	hkDrawText(buffer, C_TEXT_GREEN);
+
+	sprintf_s(buffer, "HAC2 verify: target Halo CE 1.0.10 Win32, Optic audio %s", HAC_OPTIC_AUDIO_BACKEND);
+	hkDrawText(buffer, C_TEXT_GREEN);
+
+	HacLog::info(std::string("hac_verify executed: version ") + HAC_BUILD_VERSION + ", config " + HAC_BUILD_CONFIG + ", git " + HAC_GIT_SHA);
+
+	if(includeAudioTest) {
+		playSeanaeroAudio();
+	}
+}
+
+}
+
 template<typename T>
 vector<T*> tagSearch(uint32_t tagClass, const char* tagName = NULL) {
 	TagEntry* table = pTagTableHeader->TagTableEntryPointer;
@@ -76,17 +171,14 @@ void ConsoleRead(char* input) {
 	ArgContainer args(command);
 	bool processed = true;
 
+	if(args.argc == 0) {
+		return;
+	}
+
 	if(args[0].compare("login") == 0) {
-		if(args.argc > 2) {
-			//char md5[33];
-			//GenerateMD5(passwordBuff, 1, md5);
-			//shared_ptr<Event> event(new LoginEvent(args[1], md5));
-			//dispatcher->enqueue(event);
-		} else {
-			hkDrawText("Usage: login <username> <password>", C_TEXT_YELLOW);
-		}
+		hkDrawText("The legacy HAC account login command has been removed.", C_TEXT_YELLOW);
 	} else if(args[0].compare("rasterizer_wireframe") == 0) {
-		//swallow the command 
+		//swallow the command
 	} else if(args[0].compare("budget_show") == 0) {
 		if(args.argc > 1) {
 			if(args.ProcessBoolValue()) {
@@ -161,7 +253,11 @@ void ConsoleRead(char* input) {
 	} else if(args[0].compare("timer_start") == 0) {
 		beginTimerUser();
 	} else if(args[0].compare("play") == 0) {
-		PlayMPSound((EngineTypes::multiplayer_sound)atoi(args[1].c_str()));
+		if(args.argc > 1) {
+			PlayMPSound((EngineTypes::multiplayer_sound)atoi(args[1].c_str()));
+		} else {
+			hkDrawText("Usage: play <sound_id>", C_TEXT_YELLOW);
+		}
 	} else if(args[0].compare("timer_broadcast") == 0) {
 		if(args.argc >= 2) {
 			bool enable = args.ProcessBoolValue();
@@ -204,6 +300,13 @@ void ConsoleRead(char* input) {
 		char buffer[128];
 		sprintf_s(buffer, 128, Language::GetString(HAC_VERSION).c_str(), "2.x.x.0a (13/10/16)", "http://blog.haloanticheat.com");
 		hkDrawText(buffer, C_TEXT_GREEN);
+	} else if(args[0].compare("hac_verify") == 0) {
+		printHacVerification(args.argc > 1 && args[1] == "audio");
+#ifdef HAC_ENABLE_TEST_COMMANDS
+	} else if(args[0].compare("seanaero") == 0) {
+		hkDrawText("v010 \"Wake me, when you need me.\"", C_TEXT_GREEN);
+		playSeanaeroAudio();
+#endif
 	} else if(args[0].compare("devcam") == 0) {
 		if(args.argc > 1) {
 			if(args.ProcessBoolValue()) {
@@ -264,12 +367,16 @@ void ConsoleRead(char* input) {
 			EngineLimits::Objects::set(objects);
 			Preferences::add("visible_objects", objects);
 			hkDrawText("Visible object limit set.", C_TEXT_GREEN);
+		} else {
+			hkDrawText("Usage: visible_objects <count>", C_TEXT_YELLOW);
 		}
 	} else if(args[0].compare("particles") == 0) {
 		if(args.argc > 1) {
 			std::uint16_t particles = atoi(args[1].c_str());
 			EngineLimits::Particles::set(particles);
 			Preferences::add("particles", particles);
+		} else {
+			hkDrawText("Usage: particles <count>", C_TEXT_YELLOW);
 		}
 	} else if(args[0].compare("optic") == 0) {
 		if(args.argc == 1) {
@@ -277,53 +384,57 @@ void ConsoleRead(char* input) {
 		} else if(args.argc == 2) {
 			if(args[1] == "unload") {
 				Optic::unload();
+			} else {
+				hkDrawText("Usage: optic [load <pack>|unload]", C_TEXT_YELLOW);
 			}
 		} else if(args.argc == 3) {
 			if(args[1] == "load") {
 				Optic::load(args[2]);
 				Preferences::add("optic_pack", args[2]);
+			} else {
+				hkDrawText("Usage: optic [load <pack>|unload]", C_TEXT_YELLOW);
 			}
 		} else {
-			hkDrawText("Usage: optic <pack name>", C_TEXT_RED);
+			hkDrawText("Usage: optic [load <pack>|unload]", C_TEXT_RED);
 		}
 	} else if(args[0].compare("custom_chat") == 0) {
 		if(args.argc == 1) {
-			return;
-		}
-
-		bool enable = args.ProcessBoolValue();
-
-		if(enable) {
-			hkDrawText("Custom chat enabled", C_TEXT_GREEN);
-			Chat::enable();
+			hkDrawText("Usage: custom_chat <true/false>", C_TEXT_YELLOW);
 		} else {
-			hkDrawText("Custom chat disabled", C_TEXT_GREEN);
-			Chat::disable();
-		}
+			bool enable = args.ProcessBoolValue();
 
-		Preferences::add("custom_chat", enable);
+			if(enable) {
+				hkDrawText("Custom chat enabled", C_TEXT_GREEN);
+				Chat::enable();
+			} else {
+				hkDrawText("Custom chat disabled", C_TEXT_GREEN);
+				Chat::disable();
+			}
+
+			Preferences::add("custom_chat", enable);
+		}
 	} else if(args[0].compare("redirect_kill_feed") == 0) {
 		if(args.argc == 1) {
-			return;
-		}
-
-		bool redirect = args.ProcessBoolValue();
-
-		if(redirect) {
-			hkDrawText("Redirecting kill feed to HUD", C_TEXT_GREEN);
+			hkDrawText("Usage: redirect_kill_feed <true/false>", C_TEXT_YELLOW);
 		} else {
-			hkDrawText("Redirecting disabled", C_TEXT_GREEN);
-		}
+			bool redirect = args.ProcessBoolValue();
 
-		Preferences::add("redirect_kill_feed", redirect);
+			if(redirect) {
+				hkDrawText("Redirecting kill feed to HUD", C_TEXT_GREEN);
+			} else {
+				hkDrawText("Redirecting disabled", C_TEXT_GREEN);
+			}
+
+			Preferences::add("redirect_kill_feed", redirect);
+		}
 	} else if(args[0].compare("font_size") == 0) {
 		if(args.argc > 1) {
 			try {
-				unsigned int size = boost::lexical_cast<unsigned int>(args[1]);
+				unsigned int size = HacString::lexicalCast<unsigned int>(args[1]);
 				Preferences::add("font_size", size);
 				Chat::resolutionChange();
 				hkDrawText("Font size set.", C_TEXT_GREEN);
-			} catch(boost::bad_lexical_cast&) {
+			} catch(std::invalid_argument&) {
 				hkDrawText("Invalid font size.", C_TEXT_RED);
 			}
 		} else {
@@ -331,7 +442,13 @@ void ConsoleRead(char* input) {
 		}
 	} else if(args[0].compare("time") == 0) {
 		if(args.argc > 1) {
-			*tickrate = boost::lexical_cast<float>(args[1]);
+			try {
+				*tickrate = HacString::lexicalCast<float>(args[1]);
+			} catch(std::invalid_argument&) {
+				hkDrawText("Invalid time value.", C_TEXT_RED);
+			}
+		} else {
+			hkDrawText("Usage: time <value>", C_TEXT_YELLOW);
 		}
 	} else if(args[0].compare("map_download") == 0) {
 		if(args.argc == 2) {
@@ -346,15 +463,25 @@ void ConsoleRead(char* input) {
 
 	if(processed) {
 		bufferCommand(input);
-		input[0] = 0x3B; //prevent hooked function from processing
+		suppressHaloCommand(input);
 	}
 }
 
 void bufferCommand(char* input) {
 	//Command buffer is a fixed array, 8*255 bytes
-	*histBuffLen = (*histBuffLen + 1) % 8;
-	char *location = (*histBuffLen * 255) + histBuff;
-	strcpy_s(location, 255, input);
+	if(!terminalHistoryAvailable()) {
+		return;
+	}
+
+	__try {
+		*histBuffLen = (*histBuffLen + 1) % 8;
+		char *location = (*histBuffLen * 255) + histBuff;
+
+		if(isWritableMemory(location, 255)) {
+			strcpy_s(location, 255, input);
+		}
+	} __except(EXCEPTION_EXECUTE_HANDLER) {
+	}
 }
 
 void execFlushCache() {

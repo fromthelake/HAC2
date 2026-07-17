@@ -1,0 +1,76 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "vs2022-win32",
+      "displayName": "Visual Studio 2022 Win32",
+      "generator": "Visual Studio 17 2022",
+      "architecture": "Win32",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "HAC_GAME_DIR": "C:/Program Files (x86)/Microsoft Games/Halo Custom Edition"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "debug",
+      "displayName": "Debug",
+      "configurePreset": "vs2022-win32",
+      "configuration": "Debug"
+    },
+    {
+      "name": "release",
+      "displayName": "Release",
+      "configurePreset": "vs2022-win32",
+      "configuration": "Release"
+    },
+    {
+      "name": "relwithdebinfo",
+      "displayName": "Release With Debug Info",
+      "configurePreset": "vs2022-win32",
+      "configuration": "RelWithDebInfo"
+    },
+    {
+      "name": "deploy-debug",
+      "displayName": "Deploy Debug",
+      "configurePreset": "vs2022-win32",
+      "configuration": "Debug",
+      "targets": [
+        "deploy"
+      ]
+    },
+    {
+      "name": "deploy-release",
+      "displayName": "Deploy Release",
+      "configurePreset": "vs2022-win32",
+      "configuration": "Release",
+      "targets": [
+        "deploy"
+      ]
+    },
+    {
+      "name": "deploy-relwithdebinfo",
+      "displayName": "Deploy Release With Debug Info",
+      "configurePreset": "vs2022-win32",
+      "configuration": "RelWithDebInfo",
+      "targets": [
+        "deploy"
+      ]
+    },
+    {
+      "name": "stage-release",
+      "displayName": "Stage Release Files",
+      "configurePreset": "vs2022-win32",
+      "configuration": "Release",
+      "targets": [
+        "stage-release"
+      ]
+    }
+  ]
+}

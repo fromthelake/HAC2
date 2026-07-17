@@ -14,7 +14,6 @@
 #include "MapControl.h"
 #include "shared.h"
 #include "mapCache.h"
-#include "PasswordMasker.h"
 #include "Direct3D.h"
 #include "ParticleLimits.h"
 #include "DisplayModes.h"
@@ -22,6 +21,7 @@
 #include "CustomChat.h"
 #include "SettingsUI.h"
 #include "ScoreboardTimer.h"
+#include "TerminalInputFilter.h"
 #include <sstream>
 #include <string>
 #include <d3d9.h>
@@ -112,7 +112,7 @@ void quitCallback(LAUNCHCB callback, void* data) {
 	quitArg = data;
 }
 
-void install() {	
+void install() {
 	gameDetect();
 	locateAddresses();
 	installPatches();
@@ -141,7 +141,7 @@ void launchHook() {
 		hooks.emplace_back(d3dHooks());
 		hooks.emplace_back(devmodePatch());
 		hooks.emplace_back(mapPathHook());
-			
+
 	} catch(HookException& e) {
 		MessageBox(NULL, e.what(), "An error occured while switching paths!", 0);
 	}
@@ -174,14 +174,13 @@ void installHooks() {
 		hooks.emplace_back(mapCacheHook());
 	}
 	hooks.emplace_back(serverJoinHook());
-	hooks.emplace_back(consoleFixHook());
 	hooks.emplace_back(consoleInputHook());
+	hooks.emplace_back(terminalTypingHook());
 	hooks.emplace_back(serverInfoHook());
 	hooks.emplace_back(unknownHook());
 	hooks.emplace_back(mapLoadHook());
 	hooks.emplace_back(soundEventHook());
 	hooks.emplace_back(launchEventHook());
-	hooks.emplace_back(terminalTypingHook());
 	hooks.emplace_back(keyboardBufferHook());
 	hooks.emplace_back(mouseBufferHook());
 	hooks.emplace_back(fovHook());
@@ -241,7 +240,7 @@ PatchGroup* d3dHooks() {
 	}
 
 	group = tertiaryD3DHook();
-	
+
 	if(group) {
 		return group;
 	}
@@ -270,7 +269,7 @@ BOOL CALLBACK EnumProc(HWND window, LPARAM lParam) {
 
 PatchGroup* secondaryD3DHook() {
 	LPDIRECT3D9 d3d9 = Direct3DCreate9(D3D_SDK_VERSION);
-	
+
 	if(!d3d9) {
 		OutputDebugString("Unable to create D3D9 instance");
 		return NULL;
@@ -305,7 +304,7 @@ PatchGroup* secondaryD3DHook() {
 	std::uintptr_t* vtable = *reinterpret_cast<std::uintptr_t**>(device);
 
 	group->add(new CaveHook(vtable[42], 0, D3DHook::endScene, CaveHook::CALL_DETOUR,
-		reinterpret_cast<std::uintptr_t*>(&D3DHook::originalEndScene))); 
+		reinterpret_cast<std::uintptr_t*>(&D3DHook::originalEndScene)));
 	group->add(new CaveHook(vtable[16], 0, D3DHook::reset, CaveHook::CALL_DETOUR,
 		reinterpret_cast<std::uintptr_t*>(&D3DHook::originalReset)));
 
@@ -321,10 +320,10 @@ PatchGroup* secondaryD3DHook() {
 	return group;
 }
 
-PatchGroup* tertiaryD3DHook() {	
+PatchGroup* tertiaryD3DHook() {
 	short signature[] = {0xC7, 0x06, -1, -1, -1, -1, 0x89, 0x86, -1, -1, -1, -1, 0x89, 0x86};
 	DWORD address = FindCode(GetModuleHandle("d3d9.dll"), signature, sizeof(signature) / 2);
-	
+
 	if(address == NULL) {
 		OutputDebugString("Unable to locate D3D9 signature");
 		return NULL;
@@ -336,7 +335,7 @@ PatchGroup* tertiaryD3DHook() {
 	std::uintptr_t* vtable = reinterpret_cast<std::uintptr_t*>(*(std::uintptr_t*)address);
 
 	group->add(new CaveHook(vtable[42], 0, D3DHook::endScene, CaveHook::CALL_DETOUR,
-		reinterpret_cast<std::uintptr_t*>(&D3DHook::originalEndScene))); 
+		reinterpret_cast<std::uintptr_t*>(&D3DHook::originalEndScene)));
 	group->add(new CaveHook(vtable[16], 0, D3DHook::reset, CaveHook::CALL_DETOUR,
 		reinterpret_cast<std::uintptr_t*>(&D3DHook::originalReset)));
 		DebugHelper::DisplayAddress((DWORD)vtable[42], 16);
@@ -356,7 +355,7 @@ PatchGroup* primaryD3DHook() {
 	short resetSig[] = {0xFF, 0x52, 0x40, 0x85, 0xC0};
 	group->add(new CaveHook(endSig, sizeof(endSig) / 2, 0, D3DHook::endScene, CaveHook::CALL_NO_TP));
 	group->add(new CaveHook(resetSig, sizeof(resetSig) / 2, 0, D3DHook::reset, CaveHook::CALL_NO_TP));
-	
+
 	if(!group->install()) {
 		OutputDebugString("Unable to hook D3D call sites. Probably OpenSauce.");
 		delete group;
@@ -543,7 +542,7 @@ void hudScaleLocate() {
 
 	short signature7[] = {0x66, 0xC7, 0x44, 0x24, 0x30, 0xC9, 0x01};
 	address.emplace_back(FindCode(GetModuleHandle(0), signature7, sizeof(signature7) / 2));
-		
+
 	for(auto i = address.begin() + 2; i != address.end(); i++) {
 		if((*i) != NULL) {
 			(*i) += 5;
@@ -818,7 +817,7 @@ void terminalHistory() {
 	short signature2[] = {0x66, 0xA3, -1, -1, -1, -1, 0x0F, 0xBF, 0xC0, 0x69, 0xC0, 0xFF, 0x00, 0x00, 0x00, 0x8B, 0xD7, 0x05};
 	DWORD pHistBuffLen = FindCode(GetModuleHandle(0), signature2, sizeof(signature2) / 2);
 
-	if(pHistBuff != NULL || pHistBuffLen != NULL) {
+	if(pHistBuff != NULL && pHistBuffLen != NULL) {
 		pHistBuff++;
 		pHistBuffLen += 2;
 		histBuff = (char*)*(DWORD*)pHistBuff;
@@ -844,11 +843,11 @@ PatchGroup* launchEventHook() {
 PatchGroup* terminalTypingHook() {
 	short signature[] = {0x88, 0x04, 0x11, 0x83, 0xC4, 0x0C, 0x66, 0xFF, 0x43, 0x06, 0x8D, 0x7B, 0x06};
 	PatchGroup *group = new PatchGroup();
-	group->add(new CaveHook(signature, sizeof(signature) / 2, 0, PasswordMaskerStub, CaveHook::NAKED, &ContinueTerminalInput));
-	
+	group->add(new CaveHook(signature, sizeof(signature) / 2, 0, TerminalInputFilterStub, CaveHook::NAKED, &ContinueTerminalInput));
+
 	if(!group->install()) {
 		delete group;
-		throw HookException("Terminal typing hook failed!");
+		throw HookException("Terminal input filter hook failed!");
 	}
 
 	return group;
@@ -861,7 +860,7 @@ PatchGroup* terminalTypingHook() {
  */
 void mapDirPatches() {
 	mapSearchPath = static_cast<char*>(calloc(MAX_PATH_SIZE, 1));
-	
+
 	if(mapSearchPath == NULL) {
 		throw HookException("Memory allocation failed!");
 	}
@@ -877,7 +876,7 @@ void mapDirPatches() {
 	PatchGroup *group = new PatchGroup();
 	group->add(new PatchHook(signature1, sizeof(signature1) / 2, 1, reinterpret_cast<std::uint8_t*>(&mapSearchPath), 4));
 	group->add(new PatchHook(signature2, sizeof(signature2) / 2, 1, reinterpret_cast<std::uint8_t*>(&mapSearchPath), 4));
-		
+
 	if(!group->install()) {
 		delete group;
 		throw HookException("Failed to patch map search locations!");
@@ -892,20 +891,20 @@ PatchGroup* devmodePatch() {
 	short* signature = (strncmp(productType, "halom", 5) == 0)? signatureCE : signaturePC;
 
 	DWORD call = FindCode(GetModuleHandle(0), signature, sizeof(signaturePC) / 2);
-	
+
 	if(call == NULL) {
 		throw HookException("Devmode patch failed!");
 	}
-	
+
 	BYTE replacement[] = {0xB0, 0x01};
 	PatchGroup *group = new PatchGroup();
 	group->add(new PatchHook(call, 0, replacement, 2));
 
-	if(!group->install()) {	
+	if(!group->install()) {
 		delete group;
 		throw HookException("Devmode patch failed!");
 	}
-	
+
 	return group;
 }
 
@@ -973,7 +972,7 @@ void functionPointers() {
 void mapTablePointers() {
 	short signature[] = {0x3B, 0x05, -1, -1, -1, -1, 0x7D, 0x24, 0x8B, 0x0D};
 	DWORD pMapTableSize = FindCode(GetModuleHandle(0), signature, sizeof(signature) / 2);
-	
+
 	if(pMapTableSize == NULL) {
 		throw HookException("Unable to locate map table pointers!");
 	}
@@ -1048,7 +1047,7 @@ PatchGroup* mapCacheHook() {
 		delete group;
 		throw HookException("Map caching and checksum hooks failed");
 	}
-	 
+
 	// temporary workaround because OpenSauce etc
 	short cacheLoader[] = {0x81, 0xEC, 0x40, 0x01, 0x00, 0x00, 0x56, 0xBE};
 	short cacheLoader2[] = {0xE9, -1, -1, -1, -1, 0x00, 0x56, 0xBE};
@@ -1230,7 +1229,7 @@ PatchGroup* lobbyCustomMaps() {
 		delete group;
 		throw HookException("Failed to patch custom map function");
 	}
-	
+
 	return group;
 }
 
@@ -1245,7 +1244,7 @@ PatchGroup* networkEventHook() {
 		delete group;
 		throw HookException("Failed to install network events hook");
 	}
-	
+
 	return group;
 }
 
@@ -1259,7 +1258,7 @@ PatchGroup* engineTickHook() {
 		delete group;
 		throw HookException("Failed to install network events hook");
 	}
-	
+
 	return group;
 }
 
@@ -1276,7 +1275,7 @@ PatchGroup* buildChatPacketHook() {
 		delete group;
 		throw HookException("Failed to install network events hook");
 	}
-	
+
 	return group;
 }
 

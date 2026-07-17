@@ -7,9 +7,10 @@ std::uintptr_t BackToHalo;
 namespace {
 	int index;
 	std::uint32_t opacity;
-	int address;
+	std::uintptr_t address;
 	std::uint32_t lastUpdate[100] = {0};
 	unsigned int delay;
+	constexpr int lastUpdateCount = sizeof(lastUpdate) / sizeof(lastUpdate[0]);
 }
 
 /*
@@ -30,20 +31,21 @@ void __declspec(naked) ConsoleFadeFixCC() {
 		mov opacity, ecx
 	}
 
-	/* 
+	/*
 	 * Pausing the console output entirely rather than slowing the rate of fade
-	 * isn't [easily] possible as the engine's console output function is 
+	 * isn't [easily] possible as the engine's console output function is
 	 * asynchronous. Outputting text followed by an immediate pause could
 	 * lead to the text never being displayed.
 	 */
 	delay = EngineState::checkState(EngineState::SLOW_OUTPUT)? 120 : 30;
 
-	if((GetTickCount() - lastUpdate[index]) < delay && opacity) {
+	if(index >= 0 && index < lastUpdateCount &&
+		(GetTickCount() - lastUpdate[index]) < delay && opacity) {
 		__asm {
 			mov edi, address
 			dec [edi]
 		}
-	} else {
+	} else if(index >= 0 && index < lastUpdateCount) {
 		lastUpdate[index] = GetTickCount();
 	}
 

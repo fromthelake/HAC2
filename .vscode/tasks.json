@@ -1,0 +1,53 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "CMake: configure",
+      "type": "shell",
+      "command": "cmake --preset vs2022-win32",
+      "problemMatcher": []
+    },
+    {
+      "label": "CMake: build debug",
+      "type": "shell",
+      "command": "cmake --build --preset debug",
+      "group": "build",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "CMake: build release",
+      "type": "shell",
+      "command": "cmake --build --preset release",
+      "group": "build",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "CMake: build relwithdebinfo",
+      "type": "shell",
+      "command": "cmake --build --preset relwithdebinfo",
+      "group": "build",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "CMake: deploy debug",
+      "type": "shell",
+      "command": "cmake --build --preset deploy-debug",
+      "dependsOn": "CMake: build debug",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "CMake: deploy release",
+      "type": "shell",
+      "command": "cmake --build --preset deploy-release",
+      "dependsOn": "CMake: build release",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "CMake: deploy relwithdebinfo",
+      "type": "shell",
+      "command": "cmake --build --preset deploy-relwithdebinfo",
+      "dependsOn": "CMake: build relwithdebinfo",
+      "problemMatcher": "$msCompile"
+    }
+  ]
+}
