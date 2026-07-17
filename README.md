@@ -163,6 +163,40 @@ Timer commands are present and command execution has been smoke-tested, but full
 timer behavior should be validated on a known supported map/scenario before
 treating timer behavior as fully certified.
 
+## Official HAC2 Medal Packs
+
+HAC2 includes the Lua-scriptable Optic medal system. Official example packs are
+available here:
+
+- Halo 3 Medal Pack: <https://blog.haloanticheat.com/files/halo3.zip>
+- Halo Reach Medal Pack: <https://blog.haloanticheat.com/files/haloreach.zip>
+- Halo 4 Medal Pack: <https://blog.haloanticheat.com/files/halo4.zip>
+
+Place the ZIP files in the HAC packs folder and do not extract them:
+
+```text
+Documents\My Games\Halo CE\hac\packs\
+```
+
+For Halo PC, the equivalent historical profile path is:
+
+```text
+Documents\My Games\Halo\hac\packs\
+```
+
+Use these console commands in-game:
+
+```text
+optic
+optic load halo3
+optic load haloreach
+optic load halo4
+optic unload
+```
+
+`optic` lists available packs, `optic load <pack>` loads a pack by ZIP filename
+without the `.zip` extension, and `optic unload` disables the active pack.
+
 ## Runtime Stability Changes
 
 This fork disables two legacy console-related hooks by default after runtime
