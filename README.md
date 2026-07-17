@@ -163,10 +163,11 @@ Timer commands are present and command execution has been smoke-tested, but full
 timer behavior should be validated on a known supported map/scenario before
 treating timer behavior as fully certified.
 
-## Official HAC2 Medal Packs
+## Example Optic Medal Packs
 
-HAC2 includes the Lua-scriptable Optic medal system. Official example packs are
-available here:
+HAC2 includes the Lua-scriptable Optic medal system. These historical/example
+packs are compatible with Optic, but their Halo-themed assets are not owned by
+this fork:
 
 - Halo 3 Medal Pack: <https://blog.haloanticheat.com/files/halo3.zip>
 - Halo Reach Medal Pack: <https://blog.haloanticheat.com/files/haloreach.zip>
