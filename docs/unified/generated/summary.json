@@ -14,8 +14,9 @@
     "ModuleOutputs":  9,
     "OpenSauceProjects":  16,
     "OpenSauceCeSurfaces":  11,
-    "SurfaceRiskRows":  7,
+    "SurfaceRiskRows":  13,
     "RuntimeSurfaceFiles":  2763,
     "RuntimeSurfaceSummaryRows":  38,
+    "MergeReadinessRows":  13,
     "ThirdPartyNoticeTerms":  15
 }

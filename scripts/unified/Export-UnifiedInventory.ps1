@@ -283,13 +283,19 @@ $configKeys | Group-Object Key | Where-Object { ($_.Group.Project | Sort-Object 
 Write-CsvStable $configOverlap (Join-Path $OutDir "config-overlap.csv")
 
 $surfaceRisk = @(
-    [PSCustomObject]@{ Surface = "loader"; Hac2 = "controls/loader.dll + hac.dll"; Chimera = "strings.dll"; OpenSauce = "dinput8"; Risk = "high"; InitialOwner = "HAC2" },
-    [PSCustomObject]@{ Surface = "console-input"; Hac2 = "active command hook"; Chimera = "console command/signature hooks"; OpenSauce = "unknown CE hook references"; Risk = "high"; InitialOwner = "HAC2" },
-    [PSCustomObject]@{ Surface = "d3d-render"; Hac2 = "Optic/bookmark overlay"; Chimera = "D3D/reset/end-scene/render fixes"; OpenSauce = "post-processing/render stack"; Risk = "high"; InitialOwner = "HAC2 initially" },
-    [PSCustomObject]@{ Surface = "map-download"; Hac2 = "active downloader/reconnect"; Chimera = "downloader/templates/compressed maps"; OpenSauce = "map server/tooling"; Risk = "medium"; InitialOwner = "HAC2" },
-    [PSCustomObject]@{ Surface = "chat"; Hac2 = "custom chat"; Chimera = "custom chat"; OpenSauce = "interface/tag systems"; Risk = "high"; InitialOwner = "undecided" },
-    [PSCustomObject]@{ Surface = "fov-hud"; Hac2 = "FOV/HUD scaling"; Chimera = "FOV/widescreen/safe zones"; OpenSauce = "HUD/tag extensions"; Risk = "high"; InitialOwner = "undecided" },
-    [PSCustomObject]@{ Surface = "yelo-modding"; Hac2 = "none"; Chimera = "none"; OpenSauce = ".yelo/tag extensions"; Risk = "high"; InitialOwner = "OpenSauce candidate" }
+    [PSCustomObject]@{ Surface = "loader"; Hac2 = "controls/loader.dll + hac.dll"; Chimera = "strings.dll"; OpenSauce = "dinput8"; Risk = "high"; InitialOwner = "HAC2"; Decision = "keep"; NextAction = "Keep HAC2 loader until a new suite loader is explicitly designed." },
+    [PSCustomObject]@{ Surface = "console-input"; Hac2 = "active command hook"; Chimera = "console command/signature hooks"; OpenSauce = "unknown CE hook references"; Risk = "high"; InitialOwner = "HAC2"; Decision = "keep"; NextAction = "Keep HAC2 console owner; port command ideas as adapters only." },
+    [PSCustomObject]@{ Surface = "d3d-render"; Hac2 = "Optic/bookmark overlay"; Chimera = "D3D/reset/end-scene/render fixes"; OpenSauce = "post-processing/render stack"; Risk = "high"; InitialOwner = "HAC2 initially"; Decision = "compose candidate"; NextAction = "Design one render service before enabling external render fixes." },
+    [PSCustomObject]@{ Surface = "map-download"; Hac2 = "active downloader/reconnect"; Chimera = "downloader/templates/compressed maps"; OpenSauce = "map server/tooling"; Risk = "medium"; InitialOwner = "HAC2"; Decision = "merge candidate"; NextAction = "Compare Chimera downloader flow against HAC2 reconnect behavior." },
+    [PSCustomObject]@{ Surface = "server-browser"; Hac2 = "server/query sanitizing and join helpers"; Chimera = "fast server listing"; OpenSauce = "network/tooling code"; Risk = "medium"; InitialOwner = "Chimera candidate"; Decision = "merge candidate"; NextAction = "Prototype offline parser/sort improvements before touching live hooks." },
+    [PSCustomObject]@{ Surface = "chat"; Hac2 = "custom chat"; Chimera = "custom chat"; OpenSauce = "interface/tag systems"; Risk = "high"; InitialOwner = "undecided"; Decision = "merge candidate"; NextAction = "Choose one renderer owner after source review and visual test criteria." },
+    [PSCustomObject]@{ Surface = "fov-hud"; Hac2 = "FOV/HUD scaling"; Chimera = "FOV/widescreen/safe zones"; OpenSauce = "HUD/tag extensions"; Risk = "high"; InitialOwner = "undecided"; Decision = "merge candidate"; NextAction = "Inventory exact FOV/HUD writes before any runtime activation." },
+    [PSCustomObject]@{ Surface = "high-fps-interpolation"; Hac2 = "limited fixes"; Chimera = "interpolation/timing/fade fixes"; OpenSauce = "possible render/tag side effects"; Risk = "high"; InitialOwner = "Chimera candidate"; Decision = "replace/merge candidate"; NextAction = "Select the smallest Chimera high-FPS fix and gate it behind a feature flag." },
+    [PSCustomObject]@{ Surface = "optic-medals-audio"; Hac2 = "Optic medals/audio"; Chimera = "none"; OpenSauce = "none"; Risk = "low"; InitialOwner = "HAC2"; Decision = "keep"; NextAction = "Keep HAC2 Optic; consider event adapters only." },
+    [PSCustomObject]@{ Surface = "lua-scripting"; Hac2 = "Optic Lua"; Chimera = "Chimera Lua scripting"; OpenSauce = "tooling/script references"; Risk = "medium"; InitialOwner = "HAC2 initially"; Decision = "compose candidate"; NextAction = "Keep Lua APIs separate until a shared event bridge is designed." },
+    [PSCustomObject]@{ Surface = "yelo-modding"; Hac2 = "none"; Chimera = "none"; OpenSauce = ".yelo/tag extensions"; Risk = "high"; InitialOwner = "OpenSauce candidate"; Decision = "defer"; NextAction = "Audit OpenSauce dependencies and install/runtime layout first." },
+    [PSCustomObject]@{ Surface = "bookmarks-queue"; Hac2 = "bookmarks, queue, Alt+number join"; Chimera = "bookmarks/history/spam-to-join"; OpenSauce = "none"; Risk = "medium"; InitialOwner = "HAC2 initially"; Decision = "merge candidate"; NextAction = "Compare data models and timing behavior before replacing UI." },
+    [PSCustomObject]@{ Surface = "sightjacker-timers"; Hac2 = "sightjacker and timers"; Chimera = "spectate/player commands"; OpenSauce = "none"; Risk = "low"; InitialOwner = "HAC2"; Decision = "keep"; NextAction = "Keep HAC2 owner; adapter only if Chimera command UX is useful." }
 )
 Write-CsvStable $surfaceRisk (Join-Path $OutDir "surface-risk-summary.csv")
 
@@ -363,6 +369,25 @@ $runtimeSurfaceFiles | Group-Object Project, Surface | ForEach-Object {
 }
 Write-CsvStable $runtimeSurfaceSummary (Join-Path $OutDir "runtime-surface-summary.csv")
 
+$mergeReadiness = @()
+foreach ($risk in $surfaceRisk) {
+    $hac2Summary = $runtimeSurfaceSummary | Where-Object { $_.Project -eq "hac2" -and $_.Surface -eq $risk.Surface } | Select-Object -First 1
+    $chimeraSummary = $runtimeSurfaceSummary | Where-Object { $_.Project -eq "chimera" -and $_.Surface -eq $risk.Surface } | Select-Object -First 1
+    $openSauceSummary = $runtimeSurfaceSummary | Where-Object { $_.Project -eq "opensauce" -and $_.Surface -eq $risk.Surface } | Select-Object -First 1
+
+    $mergeReadiness += [PSCustomObject]@{
+        Surface = $risk.Surface
+        Risk = $risk.Risk
+        Decision = $risk.Decision
+        InitialOwner = $risk.InitialOwner
+        Hac2Files = if ($hac2Summary) { $hac2Summary.FileCount } else { 0 }
+        ChimeraFiles = if ($chimeraSummary) { $chimeraSummary.FileCount } else { 0 }
+        OpenSauceFiles = if ($openSauceSummary) { $openSauceSummary.FileCount } else { 0 }
+        NextAction = $risk.NextAction
+    }
+}
+Write-CsvStable $mergeReadiness (Join-Path $OutDir "merge-readiness.csv")
+
 $openSauceProjects = @()
 $openSauceRoot = Join-Path $RepoRoot "external\opensauce"
 if (Test-Path -LiteralPath $openSauceRoot) {
@@ -434,6 +459,7 @@ $summary = [PSCustomObject]@{
     SurfaceRiskRows = $surfaceRisk.Count
     RuntimeSurfaceFiles = $runtimeSurfaceFiles.Count
     RuntimeSurfaceSummaryRows = $runtimeSurfaceSummary.Count
+    MergeReadinessRows = $mergeReadiness.Count
     ThirdPartyNoticeTerms = $thirdPartyNotices.Count
 }
 

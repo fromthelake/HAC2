@@ -34,6 +34,7 @@ Decision categories: `keep`, `replace`, `merge`, `compose`, `adapter`,
 - Runtime surface risk summary: `docs/unified/generated/surface-risk-summary.csv`
 - Runtime surface file index: `docs/unified/generated/runtime-surface-files.csv`
 - Runtime surface count summary: `docs/unified/generated/runtime-surface-summary.csv`
+- Merge readiness report: `docs/unified/generated/merge-readiness.csv`
 - OpenSauce CE surfaces: `docs/unified/generated/opensauce-ce-surfaces.csv`
 - Notice terms: `docs/unified/generated/third-party-notices.csv`
 

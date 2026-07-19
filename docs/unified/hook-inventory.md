@@ -26,6 +26,8 @@ Current generated extracts include:
   match known runtime surface terms.
 - `runtime-surface-summary.csv`: file and match counts per source project and
   runtime surface.
+- `merge-readiness.csv`: current decision, initial owner, source-file counts,
+  and next action for each suite surface.
 - `module-outputs.csv`: build/module output hints.
 - `opensauce-ce-surfaces.csv`: top-level Halo1 CE OpenSauce surfaces.
 

@@ -27,6 +27,8 @@ Edition Patch 1.0.10.
   gates now fail on duplicate active runtime owners.
 - Added generated runtime-surface file and summary indexes to guide future
   HAC2/Chimera/OpenSauce merge decisions before runtime ports are enabled.
+- Added generated merge-readiness reporting with per-surface owner, decision,
+  source count, risk, and next-action data.
 - Added a root CMake build targeting Win32/x86 with Visual Studio 2022
   Build Tools-era MSVC.
 - Added `CMakePresets.json` for Debug, Release, RelWithDebInfo, and deploy
