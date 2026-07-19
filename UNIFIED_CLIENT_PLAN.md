@@ -16,6 +16,9 @@ The stable HAC2 baseline remains `public-master` / `v2.0.0-2026-baseline`.
   project origin.
 - Maintain documentation during development so the final README can explain
   what was included, what was dropped, and why.
+- Work autonomously as far as possible. In-game testing is reserved for
+  production-candidate validation unless an issue cannot be understood without
+  running Halo CE.
 
 ## Source Intake
 
@@ -38,6 +41,7 @@ Living documents are kept under `docs/unified/`:
 - `conflict-and-merge-matrix.md`: keep/replace/merge/compose/adapter/defer/drop
   decisions.
 - `decision-log.md`: append-only decision history.
+- `hook-inventory.md`: hook/signature ownership and collision notes.
 - `test-plan.md`: build, package, runtime, compatibility, and merge tests.
 
 Every runtime feature port must have:
@@ -72,6 +76,15 @@ Future architecture should add one shared suite layer:
 If two projects patch the same runtime surface, hooks must not be stacked
 blindly. A single suite hook owns the surface and calls composed behaviors in a
 controlled order.
+
+Autonomous work must establish safety infrastructure before feature ports:
+
+- generated source inventories,
+- source/license validation gates,
+- hook-owner collision checks,
+- package content checks,
+- installer dry-run checks,
+- offline tests for parsers and validators.
 
 ## Initial Feature Ownership
 
@@ -110,29 +123,40 @@ controlled order.
    - Add source pins, docs, CMake flags, package metadata, conflict detection,
      and `suite_status`.
    - HAC2 baseline behavior must remain unchanged.
-5. Low-risk merges
+5. Autonomous gates
+   - Add scripts for source inventory generation and suite validation.
+   - Make validation fail on unpinned submodules, missing notices, package
+     omissions, failed builds, installer dry-run failure, or duplicate active
+     hook owners.
+   - Continue without in-game tests while gates pass.
+6. Low-risk merges
    - Status/config/logging/docs/server-text sanitation/package changes.
    - Server browser or map-download improvements only after conflict owners are
      confirmed.
-6. Runtime hook merges
+7. Runtime hook merges
    - High-FPS/render/FOV/chat one domain at a time.
    - Feature flags required.
    - Feature-off returns to baseline.
-7. OpenSauce integration
+8. OpenSauce integration
    - Start with `.yelo`/modding inventory and detection.
    - Port only CE-relevant pieces without unresolved binary/proprietary
      dependency issues.
-8. Suite release
+9. Production candidate and suite release
    - New suite name/versioning.
    - GitHub release ZIP with installer, uninstall guide, checksums, notices,
      source inventory, known issues, and final README.
+   - Full in-game test pass happens here.
 
 ## Test Requirements
 
 - Configure/build Release, Debug, RelWithDebInfo as Win32.
 - Stage release ZIP and verify included license/source/decision docs.
-- Runtime smoke-test HAC2 baseline features.
-- Runtime smoke-test `suite_status`.
-- Detect Chimera/OpenSauce traces without modifying files.
+- Run source pin/license/notice validation.
+- Run hook-owner collision validation.
+- Run installer dry-run to a temporary directory.
+- Detect Chimera/OpenSauce traces without modifying files through the
+  `suite_status` implementation.
 - For every future port: test feature off, feature on, conflict detection, and
-  clean shutdown.
+  clean shutdown in the final in-game pass.
+- Do not require user in-game testing between every merge. Escalate to manual
+  in-game testing only for blockers that cannot be diagnosed offline.

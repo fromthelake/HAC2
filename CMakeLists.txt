@@ -149,3 +149,11 @@ add_custom_target(stage-release
 	DEPENDS hac loader
 	COMMENT "Staging HAC2 release files in ${HAC_STAGE_DIR}"
 )
+
+if(WIN32 AND EXISTS "${CMAKE_SOURCE_DIR}/scripts/unified/Export-UnifiedInventory.ps1")
+	add_custom_target(suite-inventory
+		COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_SOURCE_DIR}/scripts/unified/Export-UnifiedInventory.ps1"
+		WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+		COMMENT "Generating unified suite source inventory"
+	)
+endif()

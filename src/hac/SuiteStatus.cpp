@@ -6,10 +6,30 @@
 
 #include <Windows.h>
 #include <array>
+#include <cstddef>
 #include <cstdio>
 #include <string>
 
 namespace {
+
+struct FeatureOwner {
+	const char* feature;
+	const char* owner;
+	const char* state;
+};
+
+constexpr std::array<FeatureOwner, 10> kFeatureOwners = {{
+	{ "loader", "HAC2", "active" },
+	{ "package/install", "HAC2", "active" },
+	{ "Optic medals/audio", "HAC2", "active" },
+	{ "map downloader", "HAC2", "active; Chimera merge candidate" },
+	{ "server browser", "Chimera candidate", "deferred" },
+	{ "high-FPS/interpolation", "Chimera candidate", "deferred" },
+	{ "D3D/render service", "HAC2 initially", "active; compose candidate" },
+	{ "custom chat", "undecided", "merge candidate" },
+	{ "FOV/widescreen/HUD", "undecided", "merge candidate" },
+	{ ".yelo/modding", "OpenSauce candidate", "deferred" },
+}};
 
 std::string gameRoot() {
 	char modulePath[MAX_PATH] = {};
@@ -53,6 +73,18 @@ void printFormatted(C_TEXT_COLOUR colour, const char* format, const char* value)
 	printLine(buffer, colour);
 }
 
+void printFeatureOwners() {
+	char buffer[192] = {};
+	sprintf_s(buffer, "Suite feature registry: %zu tracked surfaces", kFeatureOwners.size());
+	printLine(buffer, C_TEXT_GREEN);
+
+	for(const FeatureOwner& feature : kFeatureOwners) {
+		sprintf_s(buffer, "%s -> %s (%s)", feature.feature, feature.owner, feature.state);
+		const bool active = std::string(feature.state).find("active") != std::string::npos;
+		printLine(buffer, active ? C_TEXT_GREEN : C_TEXT_YELLOW);
+	}
+}
+
 }
 
 namespace Suite {
@@ -92,6 +124,7 @@ void printStatus() {
 		printLine("No Chimera/OpenSauce install traces detected in the Halo CE root.", C_TEXT_GREEN);
 	}
 
+	printFeatureOwners();
 	printLine("Runtime owner: HAC2 loader/package baseline. External hooks are disabled.", C_TEXT_GREEN);
 }
 

@@ -275,7 +275,15 @@ See [THIRD_PARTY.yml](THIRD_PARTY.yml), [NOTICE.md](NOTICE.md), and
 
 See [UNIFIED_SOURCES.yml](UNIFIED_SOURCES.yml) and `docs/unified/` for the
 GPLv3 suite source pins, project index, feature matrix, conflict/merge matrix,
-decision log, and suite test plan.
+decision log, hook inventory, generated source extracts, and suite test plan.
+
+For autonomous suite work, regenerate inventories and run the offline gates
+before asking for in-game testing:
+
+```powershell
+cmake --build --preset release --target suite-inventory
+powershell -ExecutionPolicy Bypass -File .\scripts\unified\Test-UnifiedGates.ps1
+```
 
 Typical command-line build:
 

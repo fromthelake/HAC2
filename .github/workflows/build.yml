@@ -5,6 +5,8 @@ on:
     branches:
       - main
       - master
+      - public-master
+      - research/gplv3-unified-client
   pull_request:
   workflow_dispatch:
 
@@ -16,6 +18,12 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Validate Unified Suite Metadata
+        shell: pwsh
+        run: powershell -ExecutionPolicy Bypass -File scripts/unified/Test-UnifiedGates.ps1 -SkipBuild -SkipPackage
 
       - name: Configure
         run: cmake --preset vs2022-win32

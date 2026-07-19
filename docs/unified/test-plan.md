@@ -10,6 +10,8 @@ test notes.
 - Build Debug: `cmake --build --preset debug -- /m`
 - Build RelWithDebInfo: `cmake --build --preset relwithdebinfo -- /m`
 - Stage package: `cmake --build --preset stage-release -- /m`
+- Generate inventory: `cmake --build --preset release --target suite-inventory`
+- Suite gates: `powershell -ExecutionPolicy Bypass -File scripts/unified/Test-UnifiedGates.ps1`
 
 Expected package contents include:
 
@@ -23,6 +25,9 @@ Expected package contents include:
 - `docs/unified/`
 
 ## Runtime Baseline
+
+Runtime baseline testing is deferred until the suite is a production candidate,
+unless a blocker cannot be diagnosed through build/static/package gates.
 
 Use Halo Custom Edition 1.0.10 with the suite package installed in the same
 layout as HAC2 baseline.
@@ -56,3 +61,11 @@ For every future merged feature:
 - Conflicting install traces: warning only.
 - One owner initializes the hook/surface.
 - Runtime result is recorded in `docs/unified/decision-log.md`.
+
+Before final in-game testing, every feature merge must pass:
+
+- source inventory generation,
+- license/notice validation,
+- hook-owner collision validation,
+- package content validation,
+- installer dry-run validation.

@@ -17,6 +17,9 @@ Edition Patch 1.0.10.
   traces.
 - Added CMake feature flags for the suite shell and future Chimera/OpenSauce
   runtime ports. External runtime ports remain disabled by default.
+- Added unified inventory and validation scripts for autonomous source pin,
+  license, package, generated inventory, and installer dry-run checks.
+- Added a `suite-inventory` CMake target and `hook-inventory.md`.
 - Added a root CMake build targeting Win32/x86 with Visual Studio 2022
   Build Tools-era MSVC.
 - Added `CMakePresets.json` for Debug, Release, RelWithDebInfo, and deploy

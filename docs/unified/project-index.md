@@ -74,6 +74,7 @@ dropped.
 
 - Source pins: complete for first research pass.
 - Buildsystem inventory: complete enough for integration planning.
-- Runtime hook/address inventory: pending detailed symbol/signature extraction.
+- Runtime hook/address inventory: generated extracts live under
+  `docs/unified/generated/`; ownership review remains manual before ports.
 - User-facing feature inventory: first pass complete; needs command/config
   extraction tables before hook ports begin.
