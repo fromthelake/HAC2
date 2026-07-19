@@ -293,6 +293,76 @@ $surfaceRisk = @(
 )
 Write-CsvStable $surfaceRisk (Join-Path $OutDir "surface-risk-summary.csv")
 
+$runtimeSurfacePatterns = @(
+    [PSCustomObject]@{ Surface = "loader"; Terms = @("loader", "loadlibrary", "dllmain", "strings.dll", "dinput8") },
+    [PSCustomObject]@{ Surface = "console-input"; Terms = @("console", "command", "input", "keyboard", "key_press") },
+    [PSCustomObject]@{ Surface = "d3d-render"; Terms = @("d3d", "direct3d", "render", "shader", "rasterizer", "endscene", "reset") },
+    [PSCustomObject]@{ Surface = "map-download"; Terms = @("mapdownload", "map download", "download", "compressed map", "maps") },
+    [PSCustomObject]@{ Surface = "server-browser"; Terms = @("server browser", "server list", "master server", "gamespy", "serverquery", "query") },
+    [PSCustomObject]@{ Surface = "chat"; Terms = @("chat", "message", "say") },
+    [PSCustomObject]@{ Surface = "fov-hud"; Terms = @("fov", "field_of_view", "widescreen", "hud", "safe zone") },
+    [PSCustomObject]@{ Surface = "high-fps-interpolation"; Terms = @("fps", "interpolation", "tick", "frame rate", "vsync") },
+    [PSCustomObject]@{ Surface = "optic-medals-audio"; Terms = @("optic", "medal", "miniaudio", "sound", "audio") },
+    [PSCustomObject]@{ Surface = "lua-scripting"; Terms = @("lua", "script") },
+    [PSCustomObject]@{ Surface = "yelo-modding"; Terms = @("yelo", "cheape", "tag_groups", "tag_files", "open_sauce") },
+    [PSCustomObject]@{ Surface = "bookmarks-queue"; Terms = @("bookmark", "queue", "history", "favorite") },
+    [PSCustomObject]@{ Surface = "sightjacker-timers"; Terms = @("sightjacker", "timer", "powerup", "scoreboard") }
+)
+
+$runtimeSurfaceFiles = @()
+$runtimeScanRoots = @(
+    "src\hac",
+    "src\loader",
+    "external\chimera\src",
+    "external\opensauce\OpenSauce\Halo1"
+)
+$runtimeExtensions = @(".cpp", ".hpp", ".h", ".c", ".S", ".inl", ".cmake", ".vcxproj", ".def", ".rc", ".lua", ".ini", ".md")
+foreach ($scanRoot in $runtimeScanRoots) {
+    $rootPath = Join-Path $RepoRoot $scanRoot
+    if (!(Test-Path -LiteralPath $rootPath)) { continue }
+
+    foreach ($file in Get-ChildItem -LiteralPath $rootPath -Recurse -File | Where-Object { $runtimeExtensions -contains $_.Extension }) {
+        $relative = (Get-RelativePath $file.FullName).Replace("\", "/")
+        $content = ((Get-Content -LiteralPath $file.FullName -Raw -ErrorAction SilentlyContinue) + "`n" + $relative).ToLowerInvariant()
+
+        foreach ($surfacePattern in $runtimeSurfacePatterns) {
+            $matchedTerms = @()
+            $matchCount = 0
+            foreach ($term in $surfacePattern.Terms) {
+                $termLower = $term.ToLowerInvariant()
+                $count = [regex]::Matches($content, [regex]::Escape($termLower)).Count
+                if ($count -gt 0) {
+                    $matchedTerms += $term
+                    $matchCount += $count
+                }
+            }
+
+            if ($matchCount -gt 0) {
+                $runtimeSurfaceFiles += [PSCustomObject]@{
+                    Project = Get-ProjectFromPath $relative
+                    Surface = $surfacePattern.Surface
+                    Source = $relative
+                    MatchedTerms = ($matchedTerms -join ";")
+                    MatchCount = $matchCount
+                }
+            }
+        }
+    }
+}
+Write-CsvStable $runtimeSurfaceFiles (Join-Path $OutDir "runtime-surface-files.csv")
+
+$runtimeSurfaceSummary = @()
+$runtimeSurfaceFiles | Group-Object Project, Surface | ForEach-Object {
+    $parts = $_.Name -split ", "
+    $runtimeSurfaceSummary += [PSCustomObject]@{
+        Project = $parts[0]
+        Surface = $parts[1]
+        FileCount = $_.Count
+        MatchCount = ($_.Group | Measure-Object MatchCount -Sum).Sum
+    }
+}
+Write-CsvStable $runtimeSurfaceSummary (Join-Path $OutDir "runtime-surface-summary.csv")
+
 $openSauceProjects = @()
 $openSauceRoot = Join-Path $RepoRoot "external\opensauce"
 if (Test-Path -LiteralPath $openSauceRoot) {
@@ -362,6 +432,8 @@ $summary = [PSCustomObject]@{
     OpenSauceProjects = $openSauceProjects.Count
     OpenSauceCeSurfaces = $openSauceCeSurfaces.Count
     SurfaceRiskRows = $surfaceRisk.Count
+    RuntimeSurfaceFiles = $runtimeSurfaceFiles.Count
+    RuntimeSurfaceSummaryRows = $runtimeSurfaceSummary.Count
     ThirdPartyNoticeTerms = $thirdPartyNotices.Count
 }
 

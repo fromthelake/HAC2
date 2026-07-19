@@ -72,7 +72,7 @@ try {
     & (Join-Path $RepoRoot "scripts\unified\Export-UnifiedInventory.ps1") -RepoRoot $RepoRoot | Out-Host
 
     $generated = Join-Path $RepoRoot "docs\unified\generated"
-    foreach ($file in @("source-pins.csv", "source-tree.csv", "hac2-commands.csv", "chimera-commands.csv", "config-keys.csv", "chimera-signatures.csv", "hook-operations.csv", "hook-operation-summary.csv", "hac2-hook-candidates.csv", "module-outputs.csv", "command-overlap.csv", "config-overlap.csv", "surface-risk-summary.csv", "opensauce-projects.csv", "opensauce-ce-surfaces.csv", "third-party-notices.csv", "summary.json")) {
+    foreach ($file in @("source-pins.csv", "source-tree.csv", "hac2-commands.csv", "chimera-commands.csv", "config-keys.csv", "chimera-signatures.csv", "hook-operations.csv", "hook-operation-summary.csv", "hac2-hook-candidates.csv", "module-outputs.csv", "command-overlap.csv", "config-overlap.csv", "surface-risk-summary.csv", "runtime-surface-files.csv", "runtime-surface-summary.csv", "opensauce-projects.csv", "opensauce-ce-surfaces.csv", "third-party-notices.csv", "summary.json")) {
         Assert-Path (Join-Path $generated $file) "Generated inventory $file"
     }
 

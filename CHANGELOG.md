@@ -25,6 +25,8 @@ Edition Patch 1.0.10.
 - Added `docs/unified/hook-owner-manifest.yml` plus generated command/config
   overlap, hook-operation summary, and runtime surface risk reports. Unified
   gates now fail on duplicate active runtime owners.
+- Added generated runtime-surface file and summary indexes to guide future
+  HAC2/Chimera/OpenSauce merge decisions before runtime ports are enabled.
 - Added a root CMake build targeting Win32/x86 with Visual Studio 2022
   Build Tools-era MSVC.
 - Added `CMakePresets.json` for Debug, Release, RelWithDebInfo, and deploy

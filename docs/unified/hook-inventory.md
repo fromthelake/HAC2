@@ -22,6 +22,10 @@ Current generated extracts include:
   project.
 - `surface-risk-summary.csv`: known high-level overlap surfaces before runtime
   code is enabled.
+- `runtime-surface-files.csv`: files from HAC2, Chimera, and OpenSauce that
+  match known runtime surface terms.
+- `runtime-surface-summary.csv`: file and match counts per source project and
+  runtime surface.
 - `module-outputs.csv`: build/module output hints.
 - `opensauce-ce-surfaces.csv`: top-level Halo1 CE OpenSauce surfaces.
 
@@ -65,3 +69,7 @@ is still `undecided`.
 | Custom chat merge | HAC2 + Chimera | high | renderer ownership, config mapping, visual acceptance pass. |
 | FOV/widescreen/HUD merge | HAC2 + Chimera | high | one HUD/FOV owner, duplicate hook audit. |
 | `.yelo` support | OpenSauce | high | dependency audit, runtime layout design, render/tag ownership. |
+
+Use `runtime-surface-summary.csv` to choose the next deep-dive area. High match
+counts do not prove a conflict by themselves; they identify where manual source
+review is required before any port is enabled.

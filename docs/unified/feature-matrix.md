@@ -32,6 +32,8 @@ Decision categories: `keep`, `replace`, `merge`, `compose`, `adapter`,
 - Command overlap report: `docs/unified/generated/command-overlap.csv`
 - Config overlap report: `docs/unified/generated/config-overlap.csv`
 - Runtime surface risk summary: `docs/unified/generated/surface-risk-summary.csv`
+- Runtime surface file index: `docs/unified/generated/runtime-surface-files.csv`
+- Runtime surface count summary: `docs/unified/generated/runtime-surface-summary.csv`
 - OpenSauce CE surfaces: `docs/unified/generated/opensauce-ce-surfaces.csv`
 - Notice terms: `docs/unified/generated/third-party-notices.csv`
 

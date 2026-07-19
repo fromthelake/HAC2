@@ -15,7 +15,7 @@ test notes.
 
 The suite gates regenerate inventory and validate source pins, licenses,
 required documentation, generated overlap reports, package contents, installer
-dry-run behavior, and the hook-owner manifest.
+dry-run behavior, runtime-surface scan output, and the hook-owner manifest.
 
 Expected package contents include:
 
