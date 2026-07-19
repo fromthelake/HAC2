@@ -157,6 +157,10 @@ try {
             Assert-Path (Join-Path $packageDir $file) "Package file $file"
         }
 
+        foreach ($file in @("HAC2-2.0.0-Release.zip", "HAC2-2.0.0-Release.zip.sha256", "HAC2-2.0.0-Release.zip.release.md")) {
+            Assert-Path (Join-Path (Split-Path -Parent $packageDir) $file) "Package sidecar $file"
+        }
+
         if (!$SkipInstallerDryRun) {
             $tempGame = Join-Path $env:TEMP ("hac2-suite-dryrun-" + [guid]::NewGuid().ToString("N"))
             try {

@@ -39,6 +39,7 @@ Expected output includes the HAC2 version/config/git information and `v011 "Wake
 - Release ZIP, checksums, and install script.
 - Machine-readable `release-manifest.json` with version, commit, install layout,
   and per-file hashes.
+- Generated GitHub release body sidecar beside the ZIP.
 
 ## Known Notes
 

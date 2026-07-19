@@ -31,6 +31,7 @@ Edition Patch 1.0.10.
   source count, risk, and next-action data.
 - Added `release-manifest.json` generation to staged release ZIPs for GitHub
   Release verification.
+- Added a generated `.zip.release.md` sidecar for GitHub Release descriptions.
 - Added a root CMake build targeting Win32/x86 with Visual Studio 2022
   Build Tools-era MSVC.
 - Added `CMakePresets.json` for Debug, Release, RelWithDebInfo, and deploy
