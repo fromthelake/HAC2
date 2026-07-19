@@ -6,6 +6,16 @@ merged. It is intentionally conservative: unknown hooks are not approved hooks.
 Generated source extracts are written by `scripts/unified/Export-UnifiedInventory.ps1`
 under `docs/unified/generated/`.
 
+Current generated extracts include:
+
+- `hook-operations.csv`: HAC2, Chimera, and OpenSauce hook/write/memory-layout
+  references.
+- `chimera-signatures.csv`: Chimera `get_signature(...)` uses.
+- `hac2-hook-candidates.csv`: HAC2 signature and patch helper candidates.
+- `config-keys.csv`: HAC2 preferences and Chimera `chimera.ini` keys.
+- `module-outputs.csv`: build/module output hints.
+- `opensauce-ce-surfaces.csv`: top-level Halo1 CE OpenSauce surfaces.
+
 ## Ownership Rules
 
 - One active suite owner per runtime surface.

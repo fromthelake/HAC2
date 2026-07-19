@@ -76,5 +76,6 @@ dropped.
 - Buildsystem inventory: complete enough for integration planning.
 - Runtime hook/address inventory: generated extracts live under
   `docs/unified/generated/`; ownership review remains manual before ports.
-- User-facing feature inventory: first pass complete; needs command/config
-  extraction tables before hook ports begin.
+- User-facing feature inventory now includes command and config-key extracts.
+- OpenSauce CE inventory now includes project files, CE surfaces, memory-layout
+  references, hook references, and notice terms.

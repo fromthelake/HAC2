@@ -21,3 +21,12 @@ Decision categories: `keep`, `replace`, `merge`, `compose`, `adapter`,
 | `.yelo`/modding | none | not primary focus | primary OpenSauce strength | defer OpenSauce | Needs dependency and runtime impact audit before porting. |
 | HEK/tooling | none | compressor/tool context | CheApe/YeloLib/tooling | defer OpenSauce | Useful but outside first runtime client build. |
 | Auto-update | removed | removed update check | legacy installer/update context | drop | Runtime self-updaters are not allowed. |
+
+## Generated Scan Coverage
+
+- HAC2 commands: `docs/unified/generated/hac2-commands.csv`
+- Chimera commands: `docs/unified/generated/chimera-commands.csv`
+- HAC2/Chimera config keys: `docs/unified/generated/config-keys.csv`
+- Hook/write/memory-layout references: `docs/unified/generated/hook-operations.csv`
+- OpenSauce CE surfaces: `docs/unified/generated/opensauce-ce-surfaces.csv`
+- Notice terms: `docs/unified/generated/third-party-notices.csv`

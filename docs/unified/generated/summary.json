@@ -1,9 +1,15 @@
-﻿{
+{
     "GeneratedBy":  "scripts/unified/Export-UnifiedInventory.ps1",
     "Sources":  3,
+    "SourceTreeEntries":  30,
     "Hac2Commands":  37,
     "ChimeraCommands":  62,
+    "ConfigKeys":  308,
     "ChimeraSignatures":  572,
+    "HookOperations":  3526,
     "Hac2HookCandidates":  296,
-    "OpenSauceProjects":  16
+    "ModuleOutputs":  9,
+    "OpenSauceProjects":  16,
+    "OpenSauceCeSurfaces":  11,
+    "ThirdPartyNoticeTerms":  15
 }
