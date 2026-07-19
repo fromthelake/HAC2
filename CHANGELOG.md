@@ -22,6 +22,9 @@ Edition Patch 1.0.10.
 - Added a `suite-inventory` CMake target and `hook-inventory.md`.
 - Expanded generated suite inventories with config keys, hook/write operations,
   module outputs, OpenSauce CE surfaces, source tree entries, and notice terms.
+- Added `docs/unified/hook-owner-manifest.yml` plus generated command/config
+  overlap, hook-operation summary, and runtime surface risk reports. Unified
+  gates now fail on duplicate active runtime owners.
 - Added a root CMake build targeting Win32/x86 with Visual Studio 2022
   Build Tools-era MSVC.
 - Added `CMakePresets.json` for Debug, Release, RelWithDebInfo, and deploy

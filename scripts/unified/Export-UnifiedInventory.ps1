@@ -23,12 +23,14 @@ function Write-CsvStable {
         [string]$Path
     )
 
+    $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
     if ($Rows.Count -eq 0) {
-        "" | Set-Content -LiteralPath $Path -Encoding UTF8
+        [System.IO.File]::WriteAllText($Path, "`n", $utf8NoBom)
         return
     }
 
-    $Rows | Sort-Object * | Export-Csv -LiteralPath $Path -NoTypeInformation -Encoding UTF8
+    $csv = ($Rows | Sort-Object * | ConvertTo-Csv -NoTypeInformation) -split "\r?\n" | ForEach-Object { $_ -replace '[ \t]+$', '' }
+    [System.IO.File]::WriteAllText($Path, (($csv -join "`n") + "`n"), $utf8NoBom)
 }
 
 function Get-GitSha {
@@ -42,6 +44,7 @@ function Get-GitSha {
 function Get-ProjectFromPath {
     param([string]$RelativePath)
     if ($RelativePath -like "src/hac/*") { return "hac2" }
+    if ($RelativePath -like "src/loader/*") { return "hac2" }
     if ($RelativePath -like "external/chimera/*") { return "chimera" }
     if ($RelativePath -like "external/opensauce/*") { return "opensauce" }
     return "unknown"
@@ -168,8 +171,8 @@ $hookOperations = @()
 $hookPatterns = @(
     @{ Kind = "HAC2 CaveHook"; Pattern = "new CaveHook" },
     @{ Kind = "HAC2 PatchHook"; Pattern = "new PatchHook" },
-    @{ Kind = "HAC2 CodeFinder"; Pattern = "CodeFinder" },
-    @{ Kind = "HAC2 FindCode"; Pattern = "FindCode" },
+    @{ Kind = "CodeFinder reference"; Pattern = "CodeFinder" },
+    @{ Kind = "FindCode reference"; Pattern = "FindCode" },
     @{ Kind = "Chimera get_signature"; Pattern = "get_signature(" },
     @{ Kind = "Chimera write_code_s"; Pattern = "write_code_s(" },
     @{ Kind = "Chimera write_jmp_call"; Pattern = "write_jmp_call(" },
@@ -199,6 +202,17 @@ foreach ($scanRoot in @("src\hac", "external\chimera\src\chimera", "external\ope
     }
 }
 Write-CsvStable $hookOperations (Join-Path $OutDir "hook-operations.csv")
+
+$hookOperationSummary = @()
+$hookOperations | Group-Object Project, Kind | ForEach-Object {
+    $parts = $_.Name -split ", "
+    $hookOperationSummary += [PSCustomObject]@{
+        Project = $parts[0]
+        Kind = $parts[1]
+        Count = $_.Count
+    }
+}
+Write-CsvStable $hookOperationSummary (Join-Path $OutDir "hook-operation-summary.csv")
 
 $hacHooks = @()
 $hacSrc = Join-Path $RepoRoot "src\hac"
@@ -244,6 +258,40 @@ foreach ($file in @(
     }
 }
 Write-CsvStable $moduleOutputs (Join-Path $OutDir "module-outputs.csv")
+
+$commandOverlap = @()
+$allCommands = @($hacCommands + $chimeraCommands)
+$allCommands | Group-Object Command | Where-Object { ($_.Group.Project | Sort-Object -Unique).Count -gt 1 } | ForEach-Object {
+    $commandOverlap += [PSCustomObject]@{
+        Command = $_.Name
+        Projects = (($_.Group.Project | Sort-Object -Unique) -join ";")
+        Sources = (($_.Group.Source | Sort-Object -Unique) -join ";")
+        Count = $_.Count
+    }
+}
+Write-CsvStable $commandOverlap (Join-Path $OutDir "command-overlap.csv")
+
+$configOverlap = @()
+$configKeys | Group-Object Key | Where-Object { ($_.Group.Project | Sort-Object -Unique).Count -gt 1 } | ForEach-Object {
+    $configOverlap += [PSCustomObject]@{
+        Key = $_.Name
+        Projects = (($_.Group.Project | Sort-Object -Unique) -join ";")
+        Sources = (($_.Group.Source | Sort-Object -Unique) -join ";")
+        Count = $_.Count
+    }
+}
+Write-CsvStable $configOverlap (Join-Path $OutDir "config-overlap.csv")
+
+$surfaceRisk = @(
+    [PSCustomObject]@{ Surface = "loader"; Hac2 = "controls/loader.dll + hac.dll"; Chimera = "strings.dll"; OpenSauce = "dinput8"; Risk = "high"; InitialOwner = "HAC2" },
+    [PSCustomObject]@{ Surface = "console-input"; Hac2 = "active command hook"; Chimera = "console command/signature hooks"; OpenSauce = "unknown CE hook references"; Risk = "high"; InitialOwner = "HAC2" },
+    [PSCustomObject]@{ Surface = "d3d-render"; Hac2 = "Optic/bookmark overlay"; Chimera = "D3D/reset/end-scene/render fixes"; OpenSauce = "post-processing/render stack"; Risk = "high"; InitialOwner = "HAC2 initially" },
+    [PSCustomObject]@{ Surface = "map-download"; Hac2 = "active downloader/reconnect"; Chimera = "downloader/templates/compressed maps"; OpenSauce = "map server/tooling"; Risk = "medium"; InitialOwner = "HAC2" },
+    [PSCustomObject]@{ Surface = "chat"; Hac2 = "custom chat"; Chimera = "custom chat"; OpenSauce = "interface/tag systems"; Risk = "high"; InitialOwner = "undecided" },
+    [PSCustomObject]@{ Surface = "fov-hud"; Hac2 = "FOV/HUD scaling"; Chimera = "FOV/widescreen/safe zones"; OpenSauce = "HUD/tag extensions"; Risk = "high"; InitialOwner = "undecided" },
+    [PSCustomObject]@{ Surface = "yelo-modding"; Hac2 = "none"; Chimera = "none"; OpenSauce = ".yelo/tag extensions"; Risk = "high"; InitialOwner = "OpenSauce candidate" }
+)
+Write-CsvStable $surfaceRisk (Join-Path $OutDir "surface-risk-summary.csv")
 
 $openSauceProjects = @()
 $openSauceRoot = Join-Path $RepoRoot "external\opensauce"
@@ -304,12 +352,16 @@ $summary = [PSCustomObject]@{
     Hac2Commands = $hacCommands.Count
     ChimeraCommands = $chimeraCommands.Count
     ConfigKeys = $configKeys.Count
+    CommandOverlaps = $commandOverlap.Count
+    ConfigOverlaps = $configOverlap.Count
     ChimeraSignatures = $chimeraSignatures.Count
     HookOperations = $hookOperations.Count
+    HookOperationSummaryRows = $hookOperationSummary.Count
     Hac2HookCandidates = $hacHooks.Count
     ModuleOutputs = $moduleOutputs.Count
     OpenSauceProjects = $openSauceProjects.Count
     OpenSauceCeSurfaces = $openSauceCeSurfaces.Count
+    SurfaceRiskRows = $surfaceRisk.Count
     ThirdPartyNoticeTerms = $thirdPartyNotices.Count
 }
 

@@ -1,4 +1,4 @@
-﻿"Project","Pattern","Source","Line","Context"
+"Project","Pattern","Source","Line","Context"
 "hac2","","src/hac/Codefinder.h","4","#define _CODEFINDER_H"
 "hac2","","src/hac/Codefinder.h","3","#ifndef _CODEFINDER_H"
 "hac2","","src/hac/codefinder.cpp","1","#include ""codefinder.h"""

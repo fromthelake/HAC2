@@ -1,0 +1,8 @@
+"Surface","Hac2","Chimera","OpenSauce","Risk","InitialOwner"
+"console-input","active command hook","console command/signature hooks","unknown CE hook references","high","HAC2"
+"chat","custom chat","custom chat","interface/tag systems","high","undecided"
+"d3d-render","Optic/bookmark overlay","D3D/reset/end-scene/render fixes","post-processing/render stack","high","HAC2 initially"
+"map-download","active downloader/reconnect","downloader/templates/compressed maps","map server/tooling","medium","HAC2"
+"fov-hud","FOV/HUD scaling","FOV/widescreen/safe zones","HUD/tag extensions","high","undecided"
+"yelo-modding","none","none",".yelo/tag extensions","high","OpenSauce candidate"
+"loader","controls/loader.dll + hac.dll","strings.dll","dinput8","high","HAC2"

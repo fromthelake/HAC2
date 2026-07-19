@@ -1,4 +1,4 @@
-﻿"Project","Type","Source","Name"
+"Project","Type","Source","Name"
 "opensauce","sln","external/opensauce/BlamLib/BlamLib.sln","BlamLib.sln"
 "opensauce","vcxproj","external/opensauce/OpenSauce/Halo1/Halo1_BlamLib/Halo1_BlamLib.vcxproj","Halo1_BlamLib.vcxproj"
 "opensauce","def","external/opensauce/OpenSauce/Halo1/Halo1_CE/Halo1_CE.def","Halo1_CE.def"

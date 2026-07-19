@@ -38,6 +38,8 @@ A merge may proceed only when:
 - feature matrix row has a chosen decision,
 - hook/address/signature overlap is documented,
 - one suite owner is named,
+- `docs/unified/hook-owner-manifest.yml` contains no active owner collision for
+  the runtime surface,
 - feature has a build flag,
 - feature-off returns to baseline behavior,
 - in-game smoke test steps are documented before runtime testing begins.

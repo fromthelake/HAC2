@@ -89,6 +89,7 @@ set(HAC_SOURCES
     SharedCaves.cpp
     SightJacker.cpp
     SlotQueue.cpp
+    SuiteRegistry.cpp
     SuiteStatus.cpp
     TerminalInputFilter.cpp
     TimerManager.cpp

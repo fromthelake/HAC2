@@ -1,4 +1,4 @@
-﻿"Project","Command","Source","Line"
+"Project","Command","Source","Line"
 "hac2","about","src/hac/ConsoleCommands.cpp","300"
 "hac2","budget_show","src/hac/ConsoleCommands.cpp","183"
 "hac2","camo_fix","src/hac/ConsoleCommands.cpp","339"

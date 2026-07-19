@@ -4,15 +4,24 @@ This document tracks runtime patch/hook ownership before features are ported or
 merged. It is intentionally conservative: unknown hooks are not approved hooks.
 
 Generated source extracts are written by `scripts/unified/Export-UnifiedInventory.ps1`
-under `docs/unified/generated/`.
+under `docs/unified/generated/`. Active runtime ownership is declared in
+`docs/unified/hook-owner-manifest.yml` and validated by the unified gates.
 
 Current generated extracts include:
 
 - `hook-operations.csv`: HAC2, Chimera, and OpenSauce hook/write/memory-layout
   references.
+- `hook-operation-summary.csv`: grouped hook/write/memory-layout counts by
+  source project and operation kind.
 - `chimera-signatures.csv`: Chimera `get_signature(...)` uses.
 - `hac2-hook-candidates.csv`: HAC2 signature and patch helper candidates.
 - `config-keys.csv`: HAC2 preferences and Chimera `chimera.ini` keys.
+- `command-overlap.csv`: command names that appear in more than one source
+  project.
+- `config-overlap.csv`: config key names that appear in more than one source
+  project.
+- `surface-risk-summary.csv`: known high-level overlap surfaces before runtime
+  code is enabled.
 - `module-outputs.csv`: build/module output hints.
 - `opensauce-ce-surfaces.csv`: top-level Halo1 CE OpenSauce surfaces.
 
@@ -41,6 +50,10 @@ Current generated extracts include:
 | Optic audio/render | HAC2 | active | Unique verified HAC2 feature. |
 | Chimera hooks | none | indexed only | Runtime ports disabled by default. |
 | OpenSauce hooks | none | indexed only | Runtime ports disabled by default. |
+
+`scripts/unified/Test-UnifiedGates.ps1` fails when the manifest declares more
+than one active owner for the same `runtime_surface` or when an active surface
+is still `undecided`.
 
 ## Review Queue
 

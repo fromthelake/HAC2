@@ -2,6 +2,19 @@
 
 Append new decisions at the top of the list.
 
+## 2026-07-19: Hook Owner Manifest And Overlap Reports Added
+
+- Decision: declare active/deferred/candidate runtime owners in
+  `docs/unified/hook-owner-manifest.yml` and generate command/config/hook/surface
+  overlap reports during inventory.
+- Category: safety gate.
+- Reason: HAC2, Chimera, and OpenSauce can touch the same Halo CE runtime
+  surfaces; no merge should activate until a single owner is explicit.
+- Alternatives: manual review only, or activating ports behind build flags
+  without an owner manifest.
+- Build status: validated by `scripts/unified/Test-UnifiedGates.ps1`.
+- Runtime status: no new external runtime code enabled.
+
 ## 2026-07-19: In-Game Testing Deferred To Production Candidate
 
 - Decision: continue autonomous integration through build, static, package,

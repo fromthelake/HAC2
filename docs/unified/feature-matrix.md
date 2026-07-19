@@ -28,5 +28,13 @@ Decision categories: `keep`, `replace`, `merge`, `compose`, `adapter`,
 - Chimera commands: `docs/unified/generated/chimera-commands.csv`
 - HAC2/Chimera config keys: `docs/unified/generated/config-keys.csv`
 - Hook/write/memory-layout references: `docs/unified/generated/hook-operations.csv`
+- Hook/write/memory-layout summary: `docs/unified/generated/hook-operation-summary.csv`
+- Command overlap report: `docs/unified/generated/command-overlap.csv`
+- Config overlap report: `docs/unified/generated/config-overlap.csv`
+- Runtime surface risk summary: `docs/unified/generated/surface-risk-summary.csv`
 - OpenSauce CE surfaces: `docs/unified/generated/opensauce-ce-surfaces.csv`
 - Notice terms: `docs/unified/generated/third-party-notices.csv`
+
+The authoritative active-owner list is `docs/unified/hook-owner-manifest.yml`.
+Feature rows may name candidates, but runtime activation requires the manifest
+to contain exactly one active owner for the affected runtime surface.

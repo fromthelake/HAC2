@@ -33,6 +33,7 @@ try {
         "docs\unified\feature-matrix.md",
         "docs\unified\conflict-and-merge-matrix.md",
         "docs\unified\decision-log.md",
+        "docs\unified\hook-owner-manifest.yml",
         "docs\unified\hook-inventory.md",
         "docs\unified\test-plan.md"
     )
@@ -71,8 +72,65 @@ try {
     & (Join-Path $RepoRoot "scripts\unified\Export-UnifiedInventory.ps1") -RepoRoot $RepoRoot | Out-Host
 
     $generated = Join-Path $RepoRoot "docs\unified\generated"
-    foreach ($file in @("source-pins.csv", "source-tree.csv", "hac2-commands.csv", "chimera-commands.csv", "config-keys.csv", "chimera-signatures.csv", "hook-operations.csv", "hac2-hook-candidates.csv", "module-outputs.csv", "opensauce-projects.csv", "opensauce-ce-surfaces.csv", "third-party-notices.csv", "summary.json")) {
+    foreach ($file in @("source-pins.csv", "source-tree.csv", "hac2-commands.csv", "chimera-commands.csv", "config-keys.csv", "chimera-signatures.csv", "hook-operations.csv", "hook-operation-summary.csv", "hac2-hook-candidates.csv", "module-outputs.csv", "command-overlap.csv", "config-overlap.csv", "surface-risk-summary.csv", "opensauce-projects.csv", "opensauce-ce-surfaces.csv", "third-party-notices.csv", "summary.json")) {
         Assert-Path (Join-Path $generated $file) "Generated inventory $file"
+    }
+
+    $manifestPath = Join-Path $RepoRoot "docs\unified\hook-owner-manifest.yml"
+    if (Test-Path -LiteralPath $manifestPath) {
+        $owners = New-Object System.Collections.Generic.List[object]
+        $current = $null
+
+        foreach ($line in Get-Content -LiteralPath $manifestPath) {
+            if ($line -match '^\s*-\s+surface:\s*(.+?)\s*$') {
+                if ($null -ne $current) {
+                    $owners.Add([PSCustomObject]$current) | Out-Null
+                }
+                $current = @{
+                    Surface = $Matches[1].Trim('"')
+                    Owner = ""
+                    Status = ""
+                    RuntimeSurface = ""
+                }
+                continue
+            }
+
+            if ($null -eq $current) {
+                continue
+            }
+
+            if ($line -match '^\s+owner:\s*(.+?)\s*$') {
+                $current.Owner = $Matches[1].Trim('"')
+            } elseif ($line -match '^\s+status:\s*(.+?)\s*$') {
+                $current.Status = $Matches[1].Trim('"')
+            } elseif ($line -match '^\s+runtime_surface:\s*(.+?)\s*$') {
+                $current.RuntimeSurface = $Matches[1].Trim('"')
+            }
+        }
+
+        if ($null -ne $current) {
+            $owners.Add([PSCustomObject]$current) | Out-Null
+        }
+
+        foreach ($owner in $owners | Where-Object { $_.Status -eq "active" }) {
+            if ([string]::IsNullOrWhiteSpace($owner.RuntimeSurface)) {
+                Add-Failure "Active owner $($owner.Surface) has no runtime_surface."
+            }
+            if ($owner.Owner -eq "undecided") {
+                Add-Failure "Active owner $($owner.Surface) is undecided."
+            }
+        }
+
+        $activeGroups = $owners |
+            Where-Object { $_.Status -eq "active" } |
+            Group-Object RuntimeSurface
+
+        foreach ($group in $activeGroups) {
+            $distinctOwners = @($group.Group.Owner | Sort-Object -Unique)
+            if ($group.Count -gt 1 -or $distinctOwners.Count -gt 1) {
+                Add-Failure "Multiple active owners for runtime surface '$($group.Name)': $($group.Group.Surface -join ', ')"
+            }
+        }
     }
 
     git diff --check

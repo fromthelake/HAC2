@@ -1,0 +1,97 @@
+manifest: Halo CE 2026 Suite Hook Owners
+policy:
+  one_active_owner_per_surface: true
+  external_runtime_hooks_default: disabled
+  manual_ingame_testing: production-candidate-only
+
+owners:
+  - surface: loader
+    owner: HAC2
+    status: active
+    feature_flag: always
+    runtime_surface: controls-loader
+    notes: "controls/loader.dll loads local hac.dll."
+
+  - surface: package-install-release
+    owner: HAC2
+    status: active
+    feature_flag: always
+    runtime_surface: filesystem-package
+    notes: "CMake stage-release and Install-HAC2.ps1 remain the release path."
+
+  - surface: console-input
+    owner: HAC2
+    status: active
+    feature_flag: always
+    runtime_surface: console-command-hook
+    notes: "HAC2 console path is crash-tested and owns suite commands."
+
+  - surface: d3d-overlay
+    owner: HAC2
+    status: active
+    feature_flag: always
+    runtime_surface: d3d-overlay
+    notes: "Optic and bookmark overlays remain active through HAC2."
+
+  - surface: optic-medals-audio
+    owner: HAC2
+    status: active
+    feature_flag: HAC_ENABLE_OPTIC_AUDIO
+    runtime_surface: d3d-audio-optic
+    notes: "Unique HAC2 feature, verified with miniaudio."
+
+  - surface: map-download
+    owner: HAC2
+    status: active
+    feature_flag: always
+    runtime_surface: map-join-download
+    notes: "Chimera downloader is a merge candidate, but HAC2 reconnect flow remains owner."
+
+  - surface: chimera-loader
+    owner: Chimera
+    status: deferred
+    feature_flag: HAC_ENABLE_CHIMERA_PORTS
+    runtime_surface: strings-dll-loader
+    notes: "Do not install or load Chimera strings.dll in suite runtime."
+
+  - surface: opensauce-loader
+    owner: OpenSauce
+    status: deferred
+    feature_flag: HAC_ENABLE_OPENSAUCE_PORTS
+    runtime_surface: dinput8-loader
+    notes: "OpenSauce Halo1_CE target is dinput8; not installed in suite runtime."
+
+  - surface: server-browser
+    owner: Chimera
+    status: candidate
+    feature_flag: HAC_ENABLE_CHIMERA_PORTS
+    runtime_surface: server-browser
+    notes: "Candidate for fast listing; merge with HAC2 sanitizing later."
+
+  - surface: high-fps-interpolation
+    owner: Chimera
+    status: candidate
+    feature_flag: HAC_ENABLE_CHIMERA_PORTS
+    runtime_surface: tick-render-interpolation
+    notes: "High-risk candidate; one fix at a time after hook ownership audit."
+
+  - surface: custom-chat
+    owner: undecided
+    status: candidate
+    feature_flag: none
+    runtime_surface: chat-render
+    notes: "HAC2 and Chimera overlap; choose or merge renderer later."
+
+  - surface: fov-widescreen-hud
+    owner: undecided
+    status: candidate
+    feature_flag: none
+    runtime_surface: hud-fov-render
+    notes: "HAC2/Chimera/OpenSauce overlap; no duplicate hook activation."
+
+  - surface: yelo-modding
+    owner: OpenSauce
+    status: deferred
+    feature_flag: HAC_ENABLE_OPENSAUCE_PORTS
+    runtime_surface: yelo-tag-extension
+    notes: "Deferred until dependency/runtime impact audit."

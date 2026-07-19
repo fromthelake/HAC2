@@ -13,6 +13,10 @@ test notes.
 - Generate inventory: `cmake --build --preset release --target suite-inventory`
 - Suite gates: `powershell -ExecutionPolicy Bypass -File scripts/unified/Test-UnifiedGates.ps1`
 
+The suite gates regenerate inventory and validate source pins, licenses,
+required documentation, generated overlap reports, package contents, installer
+dry-run behavior, and the hook-owner manifest.
+
 Expected package contents include:
 
 - `hac.dll`
