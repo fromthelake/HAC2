@@ -33,6 +33,7 @@
 #include "MapDownload.h"
 #include "HacString.h"
 #include "BuildInfo.h"
+#include "SuiteStatus.h"
 #include "logger.h"
 #include <Windows.h>
 #include <array>
@@ -302,6 +303,8 @@ void ConsoleRead(char* input) {
 		hkDrawText(buffer, C_TEXT_GREEN);
 	} else if(args[0].compare("hac_verify") == 0) {
 		printHacVerification(args.argc > 1 && args[1] == "audio");
+	} else if(args[0].compare("suite_status") == 0) {
+		Suite::printStatus();
 #ifdef HAC_ENABLE_TEST_COMMANDS
 	} else if(args[0].compare("seanaero") == 0) {
 		hkDrawText("v011 \"Wake me, when you need me.\"", C_TEXT_GREEN);

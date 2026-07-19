@@ -1,0 +1,81 @@
+suite: Halo CE 2026 Unified Suite
+target: "Halo Custom Edition Patch 1.0.10, Win32/x86"
+branch: research/gplv3-unified-client
+source_policy:
+  format: git-submodule
+  rule: "Pin all external source trees by commit before indexing or porting code."
+  runtime_rule: "External projects are not loaded at runtime until a suite owner is chosen for each overlapping hook surface."
+
+sources:
+  - id: hac2-baseline
+    name: HAC2 2026 Baseline
+    path: external/hac2-baseline
+    repository: https://github.com/fromthelake/HAC2.git
+    commit: fb13bfdc7d40f1461c4b31025140cd3fd269a15b
+    license: MIT
+    branch: public-master
+    build_system: "CMake 3.25 presets, MSVC VS 2022 Build Tools, Win32/x86"
+    outputs:
+      - hac.dll
+      - controls/loader.dll
+    install_layout: "hac.dll in Halo CE root, loader.dll in controls/"
+    selected_for:
+      - stable loader/package/release baseline
+      - Optic medals/audio
+      - map download baseline
+      - bookmarks/queue/sightjacker/timers baseline
+      - current VS Code/CMake workflow
+    excluded_for_now: []
+
+  - id: chimera
+    name: Chimera
+    path: external/chimera
+    repository: https://github.com/SnowyMouse/chimera.git
+    commit: 85aee39f1367439068e71c859f441c105227a32c
+    upstream_version_hint: "1.0.0r1286"
+    license: GPL-3.0
+    build_system: "CMake, C++23, Python, MinGW/GCC-style flags, i686-w64-mingw32-oriented"
+    outputs:
+      - strings.dll
+      - chimera.ini
+      - fonts/
+      - optional mods/
+    install_layout: "strings.dll, chimera.ini, fonts/ in Halo CE root; optional mods/ directory"
+    selected_for:
+      - high-FPS and interpolation research
+      - renderer and shader fix research
+      - fast server list research
+      - map download/compressed map research
+      - custom chat comparison
+      - FOV/widescreen comparison
+    excluded_for_now:
+      - strings.dll loader as parallel runtime loader
+      - mods/ binary-loader behavior
+      - direct hook activation before conflict matrix is complete
+
+  - id: opensauce
+    name: OpenSauce
+    path: external/opensauce
+    repository: https://github.com/HaloMods/OpenSauce.git
+    commit: 40c7715a82a3b438d5e04f4f5e5a9edeb59e2618
+    upstream_version_hint: "4.0.0-3-g40c7715a"
+    license: GPL-3.0
+    notices:
+      - license/License.txt
+      - license/Notices.txt
+    build_system: "Legacy Visual Studio solutions/projects for Halo1 CE, HEK, installer, BlamLib, YeloLib"
+    outputs:
+      - Halo1_CE module candidates
+      - Halo1_CheApe HEK/tooling module candidates
+      - Halo1_YeloLib
+      - installer/tooling projects
+    install_layout: "Requires inventory; not adopted as runtime layout yet."
+    selected_for:
+      - .yelo and OpenSauce modding research
+      - HEK/tooling research
+      - post-processing and tag-extension research
+    excluded_for_now:
+      - binary/proprietary references without explicit redistribution decision
+      - installer behavior
+      - GameSpy-related code until notices and need are reviewed
+      - default multiplayer runtime hooks

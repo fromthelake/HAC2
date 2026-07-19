@@ -3,6 +3,10 @@ option(HAC_ENABLE_OPTIC_AUDIO "Build Optic custom audio playback through miniaud
 option(HAC_ENABLE_TEST_COMMANDS "Build manual in-game verification commands such as seanaero" ON)
 option(HAC_FETCH_D3DX "Fetch Microsoft.DXSDK.D3DX from NuGet when no local D3DX path is provided" ON)
 option(HAC_BUNDLED_LUA "Fetch and build Lua 5.1.5 when HAC_LUA_DIR is not provided" ON)
+option(HAC_UNIFIED_RESEARCH "Build GPLv3 unified-client research status and safety shell" ON)
+option(HAC_FETCH_UNIFIED_SOURCES "Allow CMake to fetch unified-client source dependencies" OFF)
+option(HAC_ENABLE_CHIMERA_PORTS "Enable ported Chimera runtime features" OFF)
+option(HAC_ENABLE_OPENSAUCE_PORTS "Enable ported OpenSauce runtime features" OFF)
 
 set(HAC_SOURCES
     AppSearch.cpp
@@ -85,6 +89,7 @@ set(HAC_SOURCES
     SharedCaves.cpp
     SightJacker.cpp
     SlotQueue.cpp
+    SuiteStatus.cpp
     TerminalInputFilter.cpp
     TimerManager.cpp
     UIControl.cpp
@@ -147,6 +152,44 @@ endif()
 if(HAC_ENABLE_TEST_COMMANDS)
     target_compile_definitions(hac PRIVATE HAC_ENABLE_TEST_COMMANDS)
 endif()
+
+if(HAC_UNIFIED_RESEARCH)
+    target_compile_definitions(hac PRIVATE HAC_UNIFIED_RESEARCH HAC_UNIFIED_BRANCH="research/gplv3-unified-client")
+endif()
+
+if(HAC_ENABLE_CHIMERA_PORTS)
+    target_compile_definitions(hac PRIVATE HAC_ENABLE_CHIMERA_PORTS)
+endif()
+
+if(HAC_ENABLE_OPENSAUCE_PORTS)
+    target_compile_definitions(hac PRIVATE HAC_ENABLE_OPENSAUCE_PORTS)
+endif()
+
+function(hac_submodule_sha output_var relative_path)
+    set(result "not-present")
+    if(Git_FOUND AND EXISTS "${CMAKE_SOURCE_DIR}/${relative_path}/.git")
+        execute_process(
+            COMMAND "${GIT_EXECUTABLE}" rev-parse --short=12 HEAD
+            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}/${relative_path}"
+            OUTPUT_VARIABLE result
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET
+        )
+    endif()
+    if(NOT result)
+        set(result "unknown")
+    endif()
+    set(${output_var} "${result}" PARENT_SCOPE)
+endfunction()
+
+hac_submodule_sha(HAC_UNIFIED_HAC2_BASELINE_SHA "external/hac2-baseline")
+hac_submodule_sha(HAC_UNIFIED_CHIMERA_SHA "external/chimera")
+hac_submodule_sha(HAC_UNIFIED_OPENSAUCE_SHA "external/opensauce")
+target_compile_definitions(hac PRIVATE
+    HAC_UNIFIED_HAC2_BASELINE_SHA="${HAC_UNIFIED_HAC2_BASELINE_SHA}"
+    HAC_UNIFIED_CHIMERA_SHA="${HAC_UNIFIED_CHIMERA_SHA}"
+    HAC_UNIFIED_OPENSAUCE_SHA="${HAC_UNIFIED_OPENSAUCE_SHA}"
+)
 
 if(MSVC)
     target_compile_options(hac PRIVATE /MP /FS /wd4996 /wd4244 /wd4267 /wd4302 /wd4311 /wd4312)

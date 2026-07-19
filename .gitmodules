@@ -1,0 +1,10 @@
+[submodule "external/chimera"]
+	path = external/chimera
+	url = https://github.com/SnowyMouse/chimera.git
+[submodule "external/opensauce"]
+	path = external/opensauce
+	url = https://github.com/HaloMods/OpenSauce.git
+[submodule "external/hac2-baseline"]
+	path = external/hac2-baseline
+	url = https://github.com/fromthelake/HAC2.git
+	branch = public-master

@@ -70,6 +70,55 @@ dependencies:
     license_file: "LICENSES/miniaudio-0.11.25.txt"
     maintained_path: true
 
+research_sources:
+  - id: hac2-baseline
+    name: HAC2 2026 Baseline
+    version: "fb13bfdc7d40f1461c4b31025140cd3fd269a15b"
+    source: "https://github.com/fromthelake/HAC2"
+    usage: "Pinned stable baseline reference for unified-client comparisons"
+    acquisition: "git submodule under external/hac2-baseline"
+    verification: "Commit pin in UNIFIED_SOURCES.yml and git submodule"
+    license_family: MIT
+    license_file: "external/hac2-baseline/LICENSE"
+    maintained_path: false
+    research_path: true
+
+  - id: chimera
+    name: Chimera
+    version: "85aee39f1367439068e71c859f441c105227a32c"
+    source: "https://github.com/SnowyMouse/chimera"
+    usage: "Pinned GPLv3 source inventory and future high-FPS/render/server-list research candidate"
+    acquisition: "git submodule under external/chimera"
+    verification: "Commit pin in UNIFIED_SOURCES.yml and git submodule"
+    license_family: GPL-3.0
+    license_file: "external/chimera/LICENSE"
+    maintained_path: false
+    research_path: true
+
+  - id: opensauce
+    name: OpenSauce
+    version: "40c7715a82a3b438d5e04f4f5e5a9edeb59e2618"
+    source: "https://github.com/HaloMods/OpenSauce"
+    usage: "Pinned GPLv3 source inventory and future .yelo/modding research candidate"
+    acquisition: "git submodule under external/opensauce"
+    verification: "Commit pin in UNIFIED_SOURCES.yml and git submodule"
+    license_family: GPL-3.0
+    license_file: "external/opensauce/license/License.txt"
+    maintained_path: false
+    research_path: true
+
+  - id: opensauce-notices
+    name: OpenSauce Notices
+    version: "40c7715a82a3b438d5e04f4f5e5a9edeb59e2618"
+    source: "external/opensauce/license/Notices.txt"
+    usage: "Notice inventory for future OpenSauce integration decisions"
+    acquisition: "git submodule under external/opensauce"
+    verification: "Commit pin in UNIFIED_SOURCES.yml and git submodule"
+    license_family: mixed-notice
+    license_file: "external/opensauce/license/Notices.txt"
+    maintained_path: false
+    research_path: true
+
 vendored_legacy:
   - id: happyhttp
     path: src/hac/happyhttp

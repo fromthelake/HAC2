@@ -1,92 +1,138 @@
-# GPLv3 Unified Client Research Plan
+# Halo CE 2026 Unified Suite Plan
 
-This branch exists to evaluate whether HAC2, Chimera, and OpenSauce ideas can
-be combined into a modern open-source Halo Custom Edition 1.0.10 client
-enhancement project.
+This branch is the GPLv3 research branch for building a unified Halo Custom
+Edition 1.0.10 client enhancement suite from HAC2, Chimera, and OpenSauce.
 
 The stable HAC2 baseline remains `public-master` / `v2.0.0-2026-baseline`.
 
-## Ground Rules
+## Goals
 
-- Target Halo Custom Edition Patch 1.0.10.
-- Build Win32/x86 only; Halo CE is a 32-bit process.
-- Keep this branch GPLv3-compatible.
-- Preserve upstream copyright notices and license files.
-- Do not import external code until the relevant feature and hook overlap is
-  documented.
-- Do not break the known-working HAC2 release/package workflow without a
-  replacement.
+- Keep the project open-source under GPLv3 for this branch.
+- Preserve the known-working HAC2 2026 build and release workflow as the
+  fallback baseline.
+- Bring HAC2, Chimera, and OpenSauce functionality together without runtime
+  hook conflicts.
+- Choose, replace, compose, or merge features based on evidence rather than
+  project origin.
+- Maintain documentation during development so the final README can explain
+  what was included, what was dropped, and why.
 
-## Phase 1: Inventory
+## Source Intake
 
-- Record Chimera install layout, loader mechanism, generated DLL name, and
-  required runtime files.
-- Record OpenSauce install layout, loader mechanism, runtime DLLs, HEK/tooling
-  components, and `.yelo` feature surface.
-- Compare HAC2, Chimera, and OpenSauce feature areas:
-  - Direct3D/render hooks
-  - input and console hooks
-  - chat replacement/fixes
-  - map download and map loading
-  - Lua scripting
-  - Optic medals and audio
-  - high-FPS fixes
-  - FOV/interpolation/rendering fixes
-  - server browser behavior
-  - loader and process startup/shutdown behavior
+Pinned sources are tracked through git submodules and documented in
+`UNIFIED_SOURCES.yml`.
 
-## Phase 2: Compatibility Matrix
+- `external/hac2-baseline`
+- `external/chimera`
+- `external/opensauce`
 
-Test separate Halo CE install profiles:
+The release ZIP does not include the full external source trees. Developers use
+Git submodules to fetch them when working on integration.
 
-- clean Halo CE 1.0.10
-- HAC2 only
-- Chimera only
-- OpenSauce only
-- HAC2 plus Chimera, if attempted
-- HAC2 plus OpenSauce, if attempted
-- Chimera plus OpenSauce, if attempted
+## Inventory And Decisions
 
-For each profile, record startup, console, multiplayer join, custom map
-download, chat, FOV/render behavior, Optic or equivalent feature behavior, and
-shutdown behavior.
+Living documents are kept under `docs/unified/`:
 
-## Phase 3: Architecture
+- `project-index.md`: what each project does.
+- `feature-matrix.md`: how project features overlap.
+- `conflict-and-merge-matrix.md`: keep/replace/merge/compose/adapter/defer/drop
+  decisions.
+- `decision-log.md`: append-only decision history.
+- `test-plan.md`: build, package, runtime, compatibility, and merge tests.
 
-Choose one runtime owner for each overlapping engine surface. Avoid stacking
-multiple independent hooks on the same code path unless the hook order and
-failure behavior are explicitly controlled.
+Every runtime feature port must have:
 
-Preferred direction:
+- source project and commit,
+- feature owner,
+- hook/address/signature overlap notes,
+- build flag,
+- feature-off fallback behavior,
+- documented runtime test steps.
 
-- keep HAC2 package/release ergonomics where they are already working
-- evaluate Chimera high-FPS, renderer, server-list, map, and QoL fixes as
-  candidate implementations
-- evaluate OpenSauce primarily for `.yelo`/modding-oriented functionality, not
-  as default multiplayer behavior
-- keep Optic compatibility unless a better script/event/audio path fully
-  replaces it
+## Architecture
 
-## Phase 4: Selective Integration
+The first runtime owner is HAC2:
 
-Integrate one feature area at a time behind build options or runtime feature
-flags. Each integration must build in CI and pass a focused in-game smoke test
-before another overlapping area is merged.
+- `controls/loader.dll` loads local `hac.dll`.
+- No Chimera `strings.dll` loader is installed by the suite.
+- No OpenSauce loader is installed by the suite.
+- `suite_status` reports branch/source pins/feature flags and detects external
+  install traces without modifying files.
 
-Initial candidates:
+Future architecture should add one shared suite layer:
 
-- Chimera-style high-FPS visual/timing fixes
-- server browser improvements
-- map download path consolidation
-- chat behavior comparison
-- Lua/Optic scripting boundary cleanup
+- module lifecycle: `discover`, `configure`, `install_hooks`, `on_map_load`,
+  `on_frame`, `shutdown`,
+- hook registry,
+- event bus,
+- config registry,
+- render/audio facade,
+- status/logging facade.
 
-## Phase 5: Release Decision
+If two projects patch the same runtime surface, hooks must not be stacked
+blindly. A single suite hook owns the surface and calls composed behaviors in a
+controlled order.
 
-Only produce a public GPLv3 unified-client release after:
+## Initial Feature Ownership
 
-- license and notices are complete
-- CI builds Win32 Release artifacts
-- install/uninstall instructions are updated
-- known incompatibilities are documented
-- clean Halo CE, HAC2 baseline, and unified-client profiles are tested
+- Loader/package/release: keep HAC2.
+- Optic medals/audio: keep HAC2.
+- Map downloader: keep HAC2 initially; evaluate Chimera for configurable
+  templates/compressed map support.
+- Server browser: merge candidate; Chimera fast listing plus HAC2 sanitizing.
+- High-FPS/interpolation: Chimera is primary candidate.
+- Render/shader fixes: compose candidate through one future D3D/render service.
+- Chat: merge candidate after visual/runtime comparison.
+- FOV/widescreen/HUD: merge candidate with one suite owner.
+- Bookmarks/queue/history: HAC2 initially; Chimera history/spam-to-join may
+  complement it.
+- Sightjacker/timers: keep HAC2 unless a better replacement is proven.
+- OpenSauce `.yelo`/modding: defer until dependency/notices/runtime impact are
+  audited.
+- OpenSauce HEK/tooling: defer as a separate tool deliverable from the client
+  DLL.
+- Runtime auto-update: drop.
+
+## Build Phases
+
+1. Source intake
+   - Pin submodules.
+   - Record licenses, notices, buildsystems, outputs, install layouts.
+   - Do not activate external runtime code.
+2. Full feature indexing
+   - Index commands, fixes, hooks, config keys, DLLs, user-facing features.
+   - Expand feature and conflict matrices.
+3. Merge design
+   - Choose `keep`, `replace`, `merge`, `compose`, `adapter`, `defer`, or
+     `drop` for each feature area.
+   - Design shared suite services needed by selected merges.
+4. Suite shell
+   - Add source pins, docs, CMake flags, package metadata, conflict detection,
+     and `suite_status`.
+   - HAC2 baseline behavior must remain unchanged.
+5. Low-risk merges
+   - Status/config/logging/docs/server-text sanitation/package changes.
+   - Server browser or map-download improvements only after conflict owners are
+     confirmed.
+6. Runtime hook merges
+   - High-FPS/render/FOV/chat one domain at a time.
+   - Feature flags required.
+   - Feature-off returns to baseline.
+7. OpenSauce integration
+   - Start with `.yelo`/modding inventory and detection.
+   - Port only CE-relevant pieces without unresolved binary/proprietary
+     dependency issues.
+8. Suite release
+   - New suite name/versioning.
+   - GitHub release ZIP with installer, uninstall guide, checksums, notices,
+     source inventory, known issues, and final README.
+
+## Test Requirements
+
+- Configure/build Release, Debug, RelWithDebInfo as Win32.
+- Stage release ZIP and verify included license/source/decision docs.
+- Runtime smoke-test HAC2 baseline features.
+- Runtime smoke-test `suite_status`.
+- Detect Chimera/OpenSauce traces without modifying files.
+- For every future port: test feature off, feature on, conflict detection, and
+  clean shutdown.

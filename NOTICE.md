@@ -14,6 +14,8 @@ Release packages include:
 - HAC2 project license: `LICENSE`
 - original HAC2 MIT notice: `LICENSES/HAC2-MIT.txt`
 - GPLv3 reference text: `LICENSE-GPLv3.txt`
+- unified source pins: `UNIFIED_SOURCES.yml`
+- unified research docs: `docs/unified/`
 - dependency inventory: `THIRD_PARTY.md`, `THIRD_PARTY.yml`
 - dependency license notes: `LICENSES/`
 - release file checksums: `checksums.txt`

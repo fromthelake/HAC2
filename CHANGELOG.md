@@ -8,6 +8,15 @@ Edition Patch 1.0.10.
 
 ### Added
 
+- Added git submodule source pins for the GPLv3 unified-client research branch:
+  HAC2 baseline, Chimera, and OpenSauce.
+- Added `UNIFIED_SOURCES.yml` plus `docs/unified/` project index, feature
+  matrix, conflict/merge matrix, decision log, and suite test plan.
+- Added `suite_status`, a read-only in-game command that reports suite branch,
+  pinned source commits, feature flags, and detected Chimera/OpenSauce install
+  traces.
+- Added CMake feature flags for the suite shell and future Chimera/OpenSauce
+  runtime ports. External runtime ports remain disabled by default.
 - Added a root CMake build targeting Win32/x86 with Visual Studio 2022
   Build Tools-era MSVC.
 - Added `CMakePresets.json` for Debug, Release, RelWithDebInfo, and deploy

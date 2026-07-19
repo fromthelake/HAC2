@@ -146,6 +146,7 @@ After the game reaches the main menu, open the Halo console and run:
 
 ```text
 hac_verify
+suite_status
 seanaero
 ```
 
@@ -154,6 +155,7 @@ Expected output includes:
 ```text
 HAC2 verify: version 2.0.0, config Release, git <sha>
 HAC2 verify: target Halo CE 1.0.10 Win32, Optic audio miniaudio
+Halo CE 2026 Suite: GPLv3 research shell
 v011 "Wake me, when you need me."
 ```
 
@@ -167,6 +169,12 @@ run the Optic audio smoke test.
 `seanaero` is built by default in this fork through `HAC_ENABLE_TEST_COMMANDS`
 so manual deployed builds can be identified quickly. Public release builds can
 disable that option while keeping `hac_verify` available.
+
+`suite_status` is the GPLv3 unified-client research command. It prints the
+current suite branch, pinned HAC2/Chimera/OpenSauce source commits, active
+suite feature flags, and read-only warnings if Chimera/OpenSauce install traces
+are detected in the Halo CE folder. It does not delete, rename, or load those
+external project files.
 
 The `-console` argument is only for entering console commands. It is not part of
 the HAC2 loader mechanism. Do not use `-devmode` for this basic load test.
@@ -265,6 +273,10 @@ legacy-code inventory.
 See [THIRD_PARTY.yml](THIRD_PARTY.yml), [NOTICE.md](NOTICE.md), and
 `LICENSES/` for release-oriented license metadata.
 
+See [UNIFIED_SOURCES.yml](UNIFIED_SOURCES.yml) and `docs/unified/` for the
+GPLv3 suite source pins, project index, feature matrix, conflict/merge matrix,
+decision log, and suite test plan.
+
 Typical command-line build:
 
 ```powershell
@@ -298,6 +310,9 @@ out/build/vs2022-win32/package/HAC2-2.0.0-Release.zip.sha256
 ```
 
 The staged folder includes `checksums.txt` for all packaged files.
+The GPLv3 unified-client research package also includes `UNIFIED_SOURCES.yml`
+and `docs/unified/`. It does not include full external submodule source trees
+inside the release ZIP; use Git submodules to fetch those pinned sources.
 
 The release package also includes `scripts/Install-HAC2.ps1`. Run it from an
 elevated PowerShell session after closing Halo CE:
