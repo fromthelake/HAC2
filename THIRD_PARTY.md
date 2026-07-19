@@ -1,7 +1,12 @@
 # Third-Party Inventory
 
 This file documents the dependencies and vendored legacy code used by the
-maintained Visual Studio Code/CMake build.
+Visual Studio Code/CMake build.
+
+Branch note: `research/gplv3-unified-client` is a GPLv3 research branch. The
+stable HAC2 baseline on `public-master` remains the conservative release path.
+This branch may evaluate GPLv3 projects such as Chimera or OpenSauce only after
+their license texts, notices, and runtime hook overlap have been inventoried.
 
 `THIRD_PARTY.yml` contains the machine-readable inventory used for release
 audits. Full dependency license texts or license notes are stored under

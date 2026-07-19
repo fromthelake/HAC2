@@ -1,7 +1,13 @@
 project: HAC2
 target: "Halo Custom Edition Patch 1.0.10, Win32/x86"
 policy:
-  maintained_release_path:
+  branch:
+    name: research/gplv3-unified-client
+    purpose: "Research branch for a possible GPLv3 HAC2/Chimera/OpenSauce-style unified client."
+    project_license: GPL-3.0
+    baseline_branch: public-master
+    baseline_release: v2.0.0-2026-baseline
+  stable_hac2_release_path:
     allowed_license_families:
       - MIT
       - BSD
@@ -13,6 +19,19 @@ policy:
       - GPL
       - LGPL
       - AGPL
+  gplv3_research_path:
+    allowed_license_families:
+      - GPL-3.0
+      - MIT
+      - BSD
+      - Apache-2.0
+      - zlib
+      - Public-Domain
+      - Microsoft-redistributable
+    notes:
+      - "Imported GPLv3 source keeps the combined branch/release under GPLv3 terms."
+      - "Preserve upstream notices and license files before importing external source."
+      - "Do not merge runtime hook implementations until feature and address overlap is audited."
   notes:
     - "No runtime DLL self-update/download path is allowed."
     - "Vendored legacy code must remain documented until replaced."

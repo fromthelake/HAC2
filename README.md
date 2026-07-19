@@ -3,6 +3,10 @@
 Halo Custom Edition client enhancement fork, modernized for a Visual Studio Code
 and CMake workflow in 2026.
 
+> Branch note: `research/gplv3-unified-client` is the GPLv3 research branch for
+> evaluating a future combined HAC2/Chimera/OpenSauce-style client. The stable
+> HAC2 baseline release remains `public-master` / `v2.0.0-2026-baseline`.
+
 If you only want to install HAC2 and do not want to build it yourself, use the
 [GitHub Releases page](https://github.com/fromthelake/HAC2/releases). Download
 the latest Release ZIP and follow the install guide in that release.
@@ -29,6 +33,20 @@ Code with Visual Studio 2022 Build Tools and CMake presets.
 The goal is not to rewrite HAC2 into a new project. The goal is to preserve the
 useful Halo CE client improvements and make them buildable, inspectable, and
 testable on a current Windows development machine.
+
+## GPLv3 Unified Client Research
+
+This branch intentionally uses GPLv3 for research into a possible unified Halo
+CE 1.0.10 client enhancement project. That makes GPLv3 projects such as Chimera
+and OpenSauce legally possible to evaluate in one source tree, provided their
+copyright notices and license texts are preserved.
+
+No external GPL project source should be imported blindly. HAC2, Chimera, and
+OpenSauce all patch a 32-bit game process at runtime, and their feature sets can
+overlap in Direct3D hooks, input/console hooks, map loading/downloading, chat,
+Lua scripting, high-FPS fixes, and server-browser behavior. The intended process
+is documented in [UNIFIED_CLIENT_PLAN.md](UNIFIED_CLIENT_PLAN.md): inventory
+first, compatibility matrix second, selective integration third.
 
 ## Current Build Target
 
@@ -452,4 +470,9 @@ modern CMake build.
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE).
+This research branch is licensed under GPLv3. See [LICENSE](LICENSE).
+
+The original HAC2 MIT license text is preserved in
+[LICENSES/HAC2-MIT.txt](LICENSES/HAC2-MIT.txt). MIT-licensed HAC2 code can be
+combined into this GPLv3 branch, but imported GPLv3 code keeps the combined
+branch/release under GPLv3 terms.
