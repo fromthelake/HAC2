@@ -314,8 +314,9 @@ The GPLv3 unified-client research package also includes `UNIFIED_SOURCES.yml`
 and `docs/unified/`. It does not include full external submodule source trees
 inside the release ZIP; use Git submodules to fetch those pinned sources.
 
-The release package also includes `scripts/Install-HAC2.ps1`. Run it from an
-elevated PowerShell session after closing Halo CE:
+The release package also includes `scripts/Install-HAC2.ps1`. After closing
+Halo CE, run it from PowerShell; it requests administrator rights automatically
+when installing into `Program Files (x86)`:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\Install-HAC2.ps1

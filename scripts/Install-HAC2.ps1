@@ -2,10 +2,56 @@ param(
     [string]$PackageDir = "",
     [string]$GameDir = "C:\Program Files (x86)\Microsoft Games\Halo Custom Edition",
     [switch]$SkipD3DX,
-    [switch]$NoBackup
+    [switch]$NoBackup,
+    [switch]$NoSelfElevate
 )
 
 $ErrorActionPreference = "Stop"
+
+function Test-IsElevated {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = [Security.Principal.WindowsPrincipal]::new($identity)
+    return $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+}
+
+function Quote-ProcessArgument {
+    param([string]$Value)
+    return '"' + ($Value -replace '"', '\"') + '"'
+}
+
+function Restart-Elevated {
+    $arguments = @(
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        (Quote-ProcessArgument $PSCommandPath)
+    )
+
+    if (![string]::IsNullOrWhiteSpace($PackageDir)) {
+        $arguments += @("-PackageDir", (Quote-ProcessArgument $PackageDir))
+    }
+
+    if (![string]::IsNullOrWhiteSpace($GameDir)) {
+        $arguments += @("-GameDir", (Quote-ProcessArgument $GameDir))
+    }
+
+    if ($SkipD3DX) {
+        $arguments += "-SkipD3DX"
+    }
+
+    if ($NoBackup) {
+        $arguments += "-NoBackup"
+    }
+
+    $process = Start-Process -FilePath "powershell.exe" -ArgumentList $arguments -Verb RunAs -Wait -PassThru
+    exit $process.ExitCode
+}
+
+if (!$NoSelfElevate -and !(Test-IsElevated)) {
+    Write-Host "Administrator rights are required to install into Program Files. Requesting elevation..."
+    Restart-Elevated
+}
 
 function Resolve-DefaultPackageDir {
     $repoRoot = Split-Path -Parent $PSScriptRoot

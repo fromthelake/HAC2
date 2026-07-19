@@ -94,9 +94,9 @@ out/build/vs2022-win32/package/HAC2-2.0.0-Release.zip.sha256
 The staged folder contains `checksums.txt` with SHA-256 hashes for all packaged
 files.
 
-The staged folder also contains `scripts/Install-HAC2.ps1`, which can be run
-from an elevated PowerShell session to install the staged files with backups and
-post-copy SHA-256 verification.
+The staged folder also contains `scripts/Install-HAC2.ps1`, which installs the
+staged files with backups and post-copy SHA-256 verification. It requests
+administrator rights automatically when installing into `Program Files (x86)`.
 
 ## Deploy To Halo CE
 

@@ -4,7 +4,7 @@ This release is the first stabilized 2026 baseline for this HAC2 fork, targeting
 
 ## For Players
 
-If you only want to install HAC2, download `HAC2-2.0.0-Release.zip` from this GitHub Release. Extract it, close Halo Custom Edition, then run `scripts/Install-HAC2.ps1` from an elevated PowerShell session or copy the files manually as described below.
+If you only want to install HAC2, download `HAC2-2.0.0-Release.zip` from this GitHub Release. Extract it, close Halo Custom Edition, then run `scripts/Install-HAC2.ps1`; it requests administrator rights automatically when needed.
 
 Manual install layout:
 
