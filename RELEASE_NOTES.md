@@ -37,6 +37,8 @@ Expected output includes the HAC2 version/config/git information and `v011 "Wake
 - F5 bookmark overlay.
 - Map downloader bounds/input hardening.
 - Release ZIP, checksums, and install script.
+- Machine-readable `release-manifest.json` with version, commit, install layout,
+  and per-file hashes.
 
 ## Known Notes
 

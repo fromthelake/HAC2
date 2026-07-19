@@ -29,6 +29,8 @@ Edition Patch 1.0.10.
   HAC2/Chimera/OpenSauce merge decisions before runtime ports are enabled.
 - Added generated merge-readiness reporting with per-surface owner, decision,
   source count, risk, and next-action data.
+- Added `release-manifest.json` generation to staged release ZIPs for GitHub
+  Release verification.
 - Added a root CMake build targeting Win32/x86 with Visual Studio 2022
   Build Tools-era MSVC.
 - Added `CMakePresets.json` for Debug, Release, RelWithDebInfo, and deploy

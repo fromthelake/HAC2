@@ -10,6 +10,18 @@ if(NOT EXISTS "${HAC_STAGE_DIR}")
 	message(FATAL_ERROR "Stage directory does not exist: ${HAC_STAGE_DIR}")
 endif()
 
+if(NOT DEFINED HAC_PROJECT_VERSION)
+	set(HAC_PROJECT_VERSION "unknown")
+endif()
+
+if(NOT DEFINED HAC_BUILD_CONFIG)
+	set(HAC_BUILD_CONFIG "unknown")
+endif()
+
+if(NOT DEFINED HAC_SOURCE_DIR)
+	set(HAC_SOURCE_DIR "")
+endif()
+
 set(required_files
 	"hac.dll"
 	"controls/loader.dll"
@@ -26,6 +38,72 @@ foreach(relative_path IN LISTS required_files)
 		message(FATAL_ERROR "Missing staged release file: ${relative_path}")
 	endif()
 endforeach()
+
+file(GLOB_RECURSE staged_files RELATIVE "${HAC_STAGE_DIR}" "${HAC_STAGE_DIR}/*")
+list(SORT staged_files)
+
+set(git_sha "unknown")
+set(git_branch "unknown")
+find_program(GIT_EXECUTABLE git)
+if(GIT_EXECUTABLE AND HAC_SOURCE_DIR AND EXISTS "${HAC_SOURCE_DIR}/.git")
+	execute_process(
+		COMMAND "${GIT_EXECUTABLE}" rev-parse --short=12 HEAD
+		WORKING_DIRECTORY "${HAC_SOURCE_DIR}"
+		OUTPUT_VARIABLE git_sha
+		ERROR_QUIET
+		OUTPUT_STRIP_TRAILING_WHITESPACE
+	)
+	execute_process(
+		COMMAND "${GIT_EXECUTABLE}" branch --show-current
+		WORKING_DIRECTORY "${HAC_SOURCE_DIR}"
+		OUTPUT_VARIABLE git_branch
+		ERROR_QUIET
+		OUTPUT_STRIP_TRAILING_WHITESPACE
+	)
+endif()
+
+string(TIMESTAMP release_timestamp "%Y-%m-%dT%H:%M:%SZ" UTC)
+set(manifest_files "")
+set(manifest_first TRUE)
+foreach(relative_path IN LISTS staged_files)
+	if(relative_path STREQUAL "checksums.txt" OR relative_path STREQUAL "release-manifest.json")
+		continue()
+	endif()
+
+	if(IS_DIRECTORY "${HAC_STAGE_DIR}/${relative_path}")
+		continue()
+	endif()
+
+	file(SHA256 "${HAC_STAGE_DIR}/${relative_path}" file_hash)
+	file(SIZE "${HAC_STAGE_DIR}/${relative_path}" file_size)
+	string(REPLACE "\\" "/" json_path "${relative_path}")
+	string(REPLACE "\"" "\\\"" json_path "${json_path}")
+
+	if(manifest_first)
+		set(manifest_first FALSE)
+	else()
+		string(APPEND manifest_files ",\n")
+	endif()
+	string(APPEND manifest_files "    { \"path\": \"${json_path}\", \"sha256\": \"${file_hash}\", \"bytes\": ${file_size} }")
+endforeach()
+
+set(release_manifest "{\n")
+string(APPEND release_manifest "  \"name\": \"HAC2 2026 Win32 CMake Baseline\",\n")
+string(APPEND release_manifest "  \"version\": \"${HAC_PROJECT_VERSION}\",\n")
+string(APPEND release_manifest "  \"configuration\": \"${HAC_BUILD_CONFIG}\",\n")
+string(APPEND release_manifest "  \"git_sha\": \"${git_sha}\",\n")
+string(APPEND release_manifest "  \"git_branch\": \"${git_branch}\",\n")
+string(APPEND release_manifest "  \"generated_utc\": \"${release_timestamp}\",\n")
+string(APPEND release_manifest "  \"target_game\": \"Halo Custom Edition Patch 1.0.10\",\n")
+string(APPEND release_manifest "  \"target_arch\": \"Win32/x86\",\n")
+string(APPEND release_manifest "  \"install_layout\": {\n")
+string(APPEND release_manifest "    \"hac.dll\": \"Halo Custom Edition/hac.dll\",\n")
+string(APPEND release_manifest "    \"controls/loader.dll\": \"Halo Custom Edition/controls/loader.dll\",\n")
+string(APPEND release_manifest "    \"D3DX9_43.dll\": \"Halo Custom Edition/D3DX9_43.dll\"\n")
+string(APPEND release_manifest "  },\n")
+string(APPEND release_manifest "  \"files\": [\n${manifest_files}\n  ]\n")
+string(APPEND release_manifest "}\n")
+file(WRITE "${HAC_STAGE_DIR}/release-manifest.json" "${release_manifest}")
 
 file(GLOB_RECURSE staged_files RELATIVE "${HAC_STAGE_DIR}" "${HAC_STAGE_DIR}/*")
 list(SORT staged_files)

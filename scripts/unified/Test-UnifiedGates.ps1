@@ -153,7 +153,7 @@ try {
         if ($LASTEXITCODE -ne 0) { Add-Failure "stage-release failed." }
 
         $packageDir = Join-Path $RepoRoot "out\build\vs2022-win32\package\HAC2-2.0.0-Release"
-        foreach ($file in @("hac.dll", "controls\loader.dll", "LICENSE", "LICENSE-GPLv3.txt", "LICENSES\HAC2-MIT.txt", "UNIFIED_CLIENT_PLAN.md", "UNIFIED_SOURCES.yml", "docs\unified\hook-inventory.md", "docs\unified\generated\summary.json", "checksums.txt")) {
+        foreach ($file in @("hac.dll", "controls\loader.dll", "LICENSE", "LICENSE-GPLv3.txt", "LICENSES\HAC2-MIT.txt", "UNIFIED_CLIENT_PLAN.md", "UNIFIED_SOURCES.yml", "docs\unified\hook-inventory.md", "docs\unified\generated\summary.json", "checksums.txt", "release-manifest.json")) {
             Assert-Path (Join-Path $packageDir $file) "Package file $file"
         }
 
